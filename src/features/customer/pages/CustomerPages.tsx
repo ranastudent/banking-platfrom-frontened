@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../lib/api/apiClient";
@@ -102,10 +102,119 @@ export function TransactionDetailsPage() {
 }
 
 function MoneyMovementPage({mode}:{mode:"deposit"|"withdrawal"}) {
- const accounts=useAccounts(); const qc=useQueryClient(); const [accountId,setAccountId]=useState(""); const [amount,setAmount]=useState(""); const [currency,setCurrency]=useState("BDT"); const [idem,setIdem]=useState("");
+ const accounts=useAccounts();
+ const qc=useQueryClient();
+ const [accountId,setAccountId]=useState("");
+ const [amount,setAmount]=useState("");
+ const [currency,setCurrency]=useState("BDT");
+ const [idem,setIdem]=useState("");
  const selected=accounts.data?.find(a=>a.id===accountId);
- const mutation=useMutation({mutationFn:async()=>{const key=idem||crypto.randomUUID();setIdem(key);return unwrap(await api.post(`/accounts/${accountId}/${mode==="deposit"?"deposits":"withdrawals"}`,{amount,currency:currency.toUpperCase()},{headers:{"Idempotency-Key":key}}));},onSuccess:async()=>{toast.success(`${mode==="deposit"?"Deposit":"Withdrawal"} request completed.`);setAmount("");setIdem("");await Promise.all([qc.invalidateQueries({queryKey:["customer","accounts"]}),qc.invalidateQueries({queryKey:["customer","transactions"]})]);},onError:e=>toast.error(errorMessage(e))});
- return <section className="portal-content p6-content"><PageHeading title={mode==="deposit"?"Deposit funds":"Withdraw funds"} subtitle="Submit a money movement request using the account-scoped backend endpoint."/><div className="p6-form-layout"><article className="portal-card p6-panel"><form className="p6-form" onSubmit={e=>{e.preventDefault();if(!accountId)return;mutation.mutate();}}><label>Account<select required value={accountId} onChange={e=>{const next=accounts.data?.find(a=>a.id===e.target.value);setAccountId(e.target.value);setCurrency(next?.balances?.[0]?.currencyCode??"BDT");setIdem("");}}><option value="">Select an account</option>{(accounts.data??[]).map(a=><option key={a.id} value={a.id}>{a.accountNumber} · {a.accountType} · {a.status}</option>)}</select></label>{accounts.isLoading&&<small>Loading accounts…</small>}{accounts.isError&&<State kind="error" message={errorMessage(accounts.error)} retry={()=>void accounts.refetch()}/>}<label>Amount<input required inputMode="decimal" pattern="^\d+(\.\d{1,8})?$" min="0.00000001" placeholder="0.00" value={amount} onChange={e=>{setAmount(e.target.value);setIdem("");}}/><small>Positive decimal, up to 8 decimal places.</small></label><label>Currency<select required value={currency} onChange={e=>{setCurrency(e.target.value);setIdem("");}}>{(selected?.balances??[]).map(b=><option key={b.currencyCode} value={b.currencyCode}>{b.currencyCode}</option>)}</select><small>Choose a currency balance available on this account.</small></label>{selected&&<div className="p6-info-box">Selected account: <strong>{selected.accountNumber}</strong><br/>Available balance: {(selected.balances??[]).map(x=>`${money(x.availableBalance,x.currencyCode)}`).join(" · ")||"Not returned"}</div>}<div className="p6-info-box"><ShieldCheck size={16}/> This portfolio app uses test data only. Verify the selected account and amount before submitting.</div><button className="btn btn-primary" disabled={mutation.isPending||!accountId||!amount||Number(amount)<=0}>{mutation.isPending?"Processing…":mode==="deposit"?"Submit deposit":"Submit withdrawal"}</button>{mutation.isError&&<p className="p6-error-text" role="alert">{errorMessage(mutation.error)}{idem&&" You may retry this exact request with the same idempotency key."}</p>}{mutation.isSuccess&&<div className="p6-success-box"><Check/> {mutation.data?.message??"Request completed"}{mutation.data?.transaction?.id&&<div>Transaction ID: {mutation.data.transaction.id}</div>}</div>}</form></article><aside className="portal-card p6-panel"><h2>How it works</h2><ol className="p6-steps"><li>Choose one of your accounts.</li><li>Enter a positive amount and the account currency.</li><li>Confirm and submit once.</li><li>Review the returned transaction reference and updated balance.</li></ol><p className="muted">The client sends an Idempotency-Key. If a network timeout occurs, retry the same request using the same key; do not create a new key for the same intended action.</p></aside></div></section>;
+ const selectedBalance=selected?.balances?.find(b=>b.currencyCode===currency);
+ const defaultPrecision:Record<string,number>={BDT:2,USD:2,EUR:2,GBP:2,JPY:0};
+ const precision=selectedBalance?.currency?.decimalPlaces??defaultPrecision[currency]??8;
+ const amountNumber=Number(amount);
+ const amountIsPositive=/^\d+(\.\d+)?$/.test(amount)&&Number.isFinite(amountNumber)&&amountNumber>0;
+ const fractionDigits=amount.includes(".")?amount.split(".")[1].length:0;
+ const amountHasValidPrecision=fractionDigits<=precision;
+ const blockedAccount=Boolean(selected&&selected.status!=="ACTIVE");
+ const exceedsAvailable=mode==="withdrawal"&&selectedBalance&&Number.isFinite(Number(selectedBalance.availableBalance))&&amountIsPositive&&amountNumber>Number(selectedBalance.availableBalance);
+ const withdrawalValidationMessage=mode!=="withdrawal"||!selected
+   ? ""
+   : blockedAccount
+     ? `Withdrawals are only available from ACTIVE accounts. Current status: ${selected.status}.`
+     : !selectedBalance
+       ? `This account has no ${currency} balance.`
+       : !amountIsPositive
+         ? amount.trim()?"Enter a valid amount greater than zero.":""
+         : !amountHasValidPrecision
+           ? `${currency} supports up to ${precision} decimal place${precision===1?"":"s"}.`
+           : exceedsAvailable
+             ? `Insufficient available balance. You can withdraw up to ${money(selectedBalance.availableBalance,currency)}.`
+             : "";
+ const mutation=useMutation({
+   mutationFn:async()=>{
+     const key=idem||crypto.randomUUID();
+     setIdem(key);
+     return unwrap(await api.post(`/accounts/${accountId}/${mode==="deposit"?"deposits":"withdrawals"}`,{amount,currency:currency.toUpperCase()},{headers:{"Idempotency-Key":key}}));
+   },
+   onSuccess:async()=>{
+     toast.success(`${mode==="deposit"?"Deposit":"Withdrawal"} request submitted.`);
+     setAmount("");
+     setIdem("");
+     await Promise.all([
+       qc.invalidateQueries({queryKey:["customer","accounts"]}),
+       qc.invalidateQueries({queryKey:["customer","transactions"]}),
+     ]);
+   },
+   onError:e=>toast.error(errorMessage(e)),
+ });
+ const canSubmit=Boolean(accountId&&amountIsPositive&&
+   (mode!=="withdrawal"||(!withdrawalValidationMessage&&amountHasValidPrecision)));
+ return <section className="portal-content p6-content">
+   <PageHeading title={mode==="deposit"?"Deposit funds":"Withdraw funds"} subtitle="Submit a money movement request using the account-scoped backend endpoint."/>
+   <div className="p6-form-layout">
+     <article className="portal-card p6-panel">
+       <form className="p6-form" onSubmit={e=>{
+         e.preventDefault();
+         if(!accountId||!amountIsPositive||(mode==="withdrawal"&&(!canSubmit||withdrawalValidationMessage)))return;
+         mutation.mutate();
+       }}>
+         <label>Account
+           <select required value={accountId} onChange={e=>{
+             const next=accounts.data?.find(a=>a.id===e.target.value);
+             setAccountId(e.target.value);
+             setCurrency(next?.balances?.[0]?.currencyCode??"BDT");
+             setIdem("");
+           }}>
+             <option value="">Select an account</option>
+             {(accounts.data??[]).map(a=><option key={a.id} value={a.id}>{a.accountNumber} · {a.accountType} · {a.status}</option>)}
+           </select>
+         </label>
+         {accounts.isLoading&&<small>Loading accounts…</small>}
+         {accounts.isError&&<State kind="error" message={errorMessage(accounts.error)} retry={()=>void accounts.refetch()}/>}
+         <label>Amount
+           <input required inputMode="decimal" pattern="^\d+(\.\d{1,8})?$" min={precision===0?"1":String(Math.pow(10,-precision))} step={precision===0?"1":String(Math.pow(10,-precision))} placeholder="0.00" value={amount} onChange={e=>{setAmount(e.target.value);setIdem("");}}/>
+           <small>{mode==="withdrawal"?`Enter a positive amount with up to ${precision} decimal place${precision===1?"":"s"}.`:"Positive decimal, up to 8 decimal places."}</small>
+         </label>
+         <label>Currency
+           <select required value={currency} onChange={e=>{setCurrency(e.target.value);setIdem("");}}>
+             {(selected?.balances??[]).map(b=><option key={b.currencyCode} value={b.currencyCode}>{b.currencyCode}</option>)}
+           </select>
+           <small>Choose a currency balance available on this account.</small>
+         </label>
+         {selected&&<div className="p6-info-box">
+           Selected account: <strong>{selected.accountNumber}</strong><br/>
+           Available balance: {(selected.balances??[]).map(x=>`${money(x.availableBalance,x.currencyCode)}`).join(" · ")||"Not returned"}<br/>
+           Locked balance: {(selected.balances??[]).map(x=>`${money(x.lockedBalance??0,x.currencyCode)}`).join(" · ")||"Not returned"}
+         </div>}
+         {mode==="withdrawal"&&withdrawalValidationMessage&&<p className="p6-error-text" role="alert">{withdrawalValidationMessage}</p>}
+         <div className="p6-info-box"><ShieldCheck size={16}/> This portfolio app uses test data only. Verify the selected account and amount before submitting.</div>
+         <button className="btn btn-primary" disabled={mutation.isPending||!canSubmit}>
+           {mutation.isPending?"Processing…":mode==="deposit"?"Submit deposit":"Submit withdrawal"}
+         </button>
+         {mutation.isError&&<p className="p6-error-text" role="alert">{errorMessage(mutation.error)}{idem&&" You may retry this exact request with the same idempotency key."}</p>}
+         {mutation.isSuccess&&<div className="p6-success-box">
+           <Check/> {mutation.data?.message??"Request submitted"}
+           {mutation.data?.transaction?.id&&<div>Transaction ID: {mutation.data.transaction.id}</div>}
+           {mutation.data?.transaction?.status&&<div>Status: {String(mutation.data.transaction.status).replaceAll("_"," ")}</div>}
+         </div>}
+       </form>
+     </article>
+     <aside className="portal-card p6-panel">
+       <h2>How it works</h2>
+       <ol className="p6-steps">
+         <li>Choose one of your accounts.</li>
+         <li>Enter a positive amount and the account currency.</li>
+         <li>Submit once and review the transaction reference.</li>
+         {mode==="withdrawal"
+           ? <li>The amount moves from available balance to locked balance while admin review is pending.</li>
+           : <li>Review the account balance after the deposit is processed.</li>}
+       </ol>
+       {mode==="withdrawal"&&<p className="muted">A pending withdrawal is not yet paid out. An admin can approve or reject it. If no decision is made within 24 hours, it should expire and the held amount be released.</p>}
+       <p className="muted">The client sends an Idempotency-Key. If a network timeout occurs, retry the same request using the same key; do not create a new key for the same intended action.</p>
+     </aside>
+   </div>
+ </section>;
 }
 
 export function DepositPage(){return <MoneyMovementPage mode="deposit"/>}
@@ -122,39 +231,68 @@ export function TransferPage() {
   });
   const qc = useQueryClient();
 
-  // Canonical API contract: both fields contain customer-facing account numbers.
   const [sender, setSender] = useState("");
   const [receiver, setReceiver] = useState("");
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState("BDT");
   const [idem, setIdem] = useState("");
+  const [otp, setOtp] = useState("");
+  const [otpStep, setOtpStep] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+  const [verifiedResult, setVerifiedResult] = useState<TransferResponseData | null>(null);
 
-  const selectedSender = accounts.data?.find(
-    (account) => account.accountNumber === sender,
-  );
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setTimeout(() => setCooldown((value) => Math.max(0, value - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
 
-  const mutation = useMutation<TransferResponseData, Error, void>({
+  const selectedSender = accounts.data?.find((account) => account.accountNumber === sender);
+  const selectedBalance = selectedSender?.balances?.find((balance) => balance.currencyCode === currency);
+  const amountValid = /^\d+(\.\d{1,8})?$/.test(amount) && Number(amount) > 0;
+  const formLocked = otpStep || verifiedResult !== null;
+
+  const transferDetails = (): CreateInternalTransferRequest => ({
+    senderAccount: sender,
+    receiverAccount: receiver.trim(),
+    amount: amount.trim(),
+    currency: currency.toUpperCase(),
+  });
+
+  const resetVerification = () => {
+    setOtpStep(false);
+    setOtp("");
+    setCooldown(0);
+    setVerifiedResult(null);
+    setIdem("");
+  };
+
+  const requestOtp = useMutation<{ message: string; expiresInSeconds?: number }, Error, void>({
     mutationFn: async () => {
       const key = idem || crypto.randomUUID();
       setIdem(key);
-
-      const payload: CreateInternalTransferRequest = {
-        senderAccount: sender,
-        receiverAccount: receiver.trim(),
-        amount,
-        currency: currency.toUpperCase(),
-      };
-
-      return unwrap<TransferResponseData>(
-        await api.post("/transfers", payload, {
-          headers: { "Idempotency-Key": key },
-        }),
+      return unwrap<{ message: string; expiresInSeconds?: number }>(
+        await api.post("/transfers", transferDetails(), { headers: { "Idempotency-Key": key } }),
       );
     },
+    onSuccess: (result) => {
+      setOtpStep(true);
+      setOtp("");
+      setCooldown(60);
+      toast.success(result.message || "Transfer verification code sent to your registered email.");
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+
+  const verifyOtp = useMutation<TransferResponseData, Error, void>({
+    mutationFn: async () =>
+      unwrap<TransferResponseData>(
+        await api.post("/transfers/otp/verify", { ...transferDetails(), otp }),
+      ),
     onSuccess: async (result) => {
-      toast.success(result.message ?? "Transfer request submitted.");
-      setAmount("");
-      setIdem("");
+      setVerifiedResult(result);
+      setOtpStep(false);
+      toast.success(result.message || "Transfer verification completed.");
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["customer", "accounts"] }),
         qc.invalidateQueries({ queryKey: ["customer", "transactions"] }),
@@ -163,36 +301,46 @@ export function TransferPage() {
     onError: (error) => toast.error(errorMessage(error)),
   });
 
+  const cancelTransfer = useMutation<unknown, Error, string>({
+    mutationFn: async (transactionId) =>
+      api.post(`/transfers/${encodeURIComponent(transactionId)}/cancel`),
+    onSuccess: async () => {
+      toast.success("Pending transfer cancelled. The backend will release the reserved funds.");
+      setVerifiedResult((current) => current ? {
+        ...current,
+        message: "Transfer cancelled. Reserved funds have been released.",
+        transaction: { ...current.transaction, status: "CANCELLED" },
+      } : current);
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["customer", "accounts"] }),
+        qc.invalidateQueries({ queryKey: ["customer", "transactions"] }),
+      ]);
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+
+  const transferStatus = String(verifiedResult?.transaction?.status ?? "").toUpperCase();
+  const isPendingApproval = ["PENDING", "PENDING_APPROVAL", "PENDING_ADMIN_APPROVAL"].includes(transferStatus);
+
   return (
     <section className="portal-content p6-content">
-      <PageHeading
-        title="Fund transfer"
-        subtitle="Transfer between accounts using customer-facing account numbers."
-      />
+      <PageHeading title="Fund transfer" subtitle="Transfer securely between accounts using OTP verification." />
       <div className="p6-form-layout">
         <article className="portal-card p6-panel">
-          <form
-            className="p6-form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              mutation.mutate();
-            }}
-          >
+          <form className="p6-form" onSubmit={(event) => {
+            event.preventDefault();
+            if (otpStep) verifyOtp.mutate();
+            else if (!verifiedResult) requestOtp.mutate();
+          }}>
             <label>
               From account
-              <select
-                required
-                value={sender}
-                onChange={(event) => {
-                  const nextAccountNumber = event.target.value;
-                  const nextAccount = accounts.data?.find(
-                    (account) => account.accountNumber === nextAccountNumber,
-                  );
-                  setSender(nextAccountNumber);
-                  setCurrency(nextAccount?.balances?.[0]?.currencyCode ?? "BDT");
-                  setIdem("");
-                }}
-              >
+              <select required disabled={formLocked} value={sender} onChange={(event) => {
+                const next = event.target.value;
+                const account = accounts.data?.find((item) => item.accountNumber === next);
+                setSender(next);
+                setCurrency(account?.balances?.[0]?.currencyCode ?? "BDT");
+                resetVerification();
+              }}>
                 <option value="">Choose source account</option>
                 {(accounts.data ?? []).map((account) => (
                   <option key={account.id} value={account.accountNumber}>
@@ -200,147 +348,105 @@ export function TransferPage() {
                   </option>
                 ))}
               </select>
+              {selectedBalance && <small>Available: {money(selectedBalance.availableBalance, currency)} · Locked: {money(selectedBalance.lockedBalance, currency)}</small>}
             </label>
 
             <label>
               Receiver account number
-              <input
-                required
-                inputMode="numeric"
-                autoComplete="off"
-                value={receiver}
-                onChange={(event) => {
-                  setReceiver(event.target.value.trim());
-                  setIdem("");
-                }}
-                placeholder="Enter recipient account number"
-              />
-              <small>
-                Enter the recipient’s customer-facing account number. Do not enter
-                an internal database ID.
-              </small>
+              <input required disabled={formLocked} inputMode="text" autoComplete="off" value={receiver}
+                onChange={(event) => { setReceiver(event.target.value); resetVerification(); }}
+                placeholder="Recipient account number" />
+              <small>Use the recipient’s customer-facing account number, not a database UUID.</small>
             </label>
 
-            {beneficiaries.data?.some(
-              (beneficiary) =>
-                beneficiary.beneficiaryType === "INTERNAL" &&
-                beneficiary.provider === "INTERNAL",
-            ) && (
+            {beneficiaries.data?.some((item) => item.beneficiaryType === "INTERNAL" && item.provider === "INTERNAL") && (
               <label>
-                Saved internal beneficiaries
-                <select
-                  value=""
-                  onChange={(event) => {
-                    const selected = beneficiaries.data?.find(
-                      (beneficiary) => beneficiary.id === event.target.value,
-                    );
-                    if (selected) {
-                      setReceiver(selected.accountReference);
-                      setIdem("");
-                    }
-                  }}
-                >
-                  <option value="">Choose a saved beneficiary (optional)</option>
-                  {beneficiaries.data
-                    .filter(
-                      (beneficiary) =>
-                        beneficiary.beneficiaryType === "INTERNAL" &&
-                        beneficiary.provider === "INTERNAL",
-                    )
-                    .map((beneficiary) => (
-                      <option key={beneficiary.id} value={beneficiary.id}>
-                        {beneficiary.displayName} · {beneficiary.accountReference}
-                      </option>
-                    ))}
+                Saved internal beneficiary
+                <select disabled={formLocked} value="" onChange={(event) => {
+                  const selected = beneficiaries.data?.find((item) => item.id === event.target.value);
+                  if (selected) { setReceiver(selected.accountReference); resetVerification(); }
+                }}>
+                  <option value="">Choose saved beneficiary (optional)</option>
+                  {beneficiaries.data.filter((item) => item.beneficiaryType === "INTERNAL" && item.provider === "INTERNAL")
+                    .map((item) => <option key={item.id} value={item.id}>{item.displayName} · {item.accountReference}</option>)}
                 </select>
               </label>
             )}
 
             <label>
               Amount
-              <input
-                required
-                inputMode="decimal"
-                pattern="^[0-9]+(\.[0-9]{1,8})?$"
-                min="0.00000001"
-                value={amount}
-                onChange={(event) => {
-                  setAmount(event.target.value);
-                  setIdem("");
-                }}
-                placeholder="0.00"
-              />
+              <input required disabled={formLocked} inputMode="decimal" pattern="^\d+(\.\d{1,8})?$" min="0.00000001"
+                value={amount} onChange={(event) => { setAmount(event.target.value); resetVerification(); }} placeholder="0.00" />
             </label>
 
             <label>
               Currency
-              <select
-                required
-                value={currency}
-                onChange={(event) => {
-                  setCurrency(event.target.value);
-                  setIdem("");
-                }}
-              >
-                {(selectedSender?.balances ?? []).map((balance) => (
-                  <option key={balance.currencyCode} value={balance.currencyCode}>
-                    {balance.currencyCode}
-                  </option>
-                ))}
+              <select required disabled={formLocked} value={currency} onChange={(event) => { setCurrency(event.target.value); resetVerification(); }}>
+                {(selectedSender?.balances ?? []).map((balance) => <option key={balance.currencyCode} value={balance.currencyCode}>{balance.currencyCode}</option>)}
               </select>
             </label>
 
             <div className="p6-info-box">
-              <ShieldCheck size={16} /> Transfers are final financial operations in
-              this demo environment. Confirm the recipient account number and
-              amount. A transfer placed on risk hold is not a completed money
-              movement.
+              <ShieldCheck size={16} />
+              <div><strong>Daily transfer limit: ৳25,000 BDT equivalent</strong><br />
+                This is a customer-level limit across your accounts. Foreign-currency transfers are converted using the backend’s exchange rate. The backend determines whether this transfer completes immediately or requires admin approval.</div>
             </div>
 
-            <button
-              className="btn btn-primary"
-              disabled={
-                mutation.isPending ||
-                !sender ||
-                !receiver ||
-                !amount ||
-                Number(amount) <= 0
-              }
-            >
-              {mutation.isPending ? "Submitting…" : "Submit transfer"}
-            </button>
-
-            {mutation.isError && (
-              <p className="p6-error-text" role="alert">
-                {errorMessage(mutation.error)}
-                {idem && " Retry the same request with the same idempotency key."}
-              </p>
+            {otpStep && (
+              <div className="p6-otp-panel">
+                <h3>Email verification</h3>
+                <p>Enter the 6-digit code sent to your registered email. It expires in 5 minutes and is bound to these transfer details.</p>
+                <label>6-digit OTP
+                  <input autoFocus required inputMode="numeric" autoComplete="one-time-code" maxLength={6}
+                    pattern="^\d{6}$" value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                    placeholder="000000" />
+                </label>
+                <div className="p6-form-actions">
+                  <button type="button" className="btn btn-secondary" onClick={() => resetVerification()}>Edit transfer</button>
+                  <button type="button" className="btn btn-secondary" disabled={cooldown > 0 || requestOtp.isPending}
+                    onClick={() => requestOtp.mutate()}>{cooldown > 0 ? `Resend in ${cooldown}s` : "Resend OTP"}</button>
+                </div>
+              </div>
             )}
 
-            {mutation.isSuccess && (
-              <div className="p6-success-box">
-                <Check /> {mutation.data.message}
-                {mutation.data.transaction?.id && (
-                  <div>Transaction: {mutation.data.transaction.id}</div>
-                )}
+            {!verifiedResult && (
+              <button className="btn btn-primary" disabled={requestOtp.isPending || verifyOtp.isPending || !sender || !receiver.trim() || !amountValid || (!otpStep && sender === receiver.trim()) || (otpStep && !/^\d{6}$/.test(otp))}>
+                {requestOtp.isPending ? "Sending OTP…" : verifyOtp.isPending ? "Verifying…" : otpStep ? "Verify & continue transfer" : "Continue · Send OTP"}
+              </button>
+            )}
+
+            {(requestOtp.isError || verifyOtp.isError) && <p className="p6-error-text" role="alert">{errorMessage(requestOtp.error ?? verifyOtp.error)}{otpStep && " Check the code and transfer details, then try again."}</p>}
+
+            {verifiedResult && (
+              <div className="p6-success-box" role="status">
+                <Check /> <strong>{verifiedResult.message}</strong>
+                <div className="mt-2">Status: <Status value={transferStatus || "UNKNOWN"}/></div>
+                {verifiedResult.transaction?.id && <div>Transaction: {verifiedResult.transaction.id}</div>}
+                {isPendingApproval && <p>Your transfer is awaiting admin review. Funds are reserved; approval is required before completion.</p>}
+                {transferStatus === "COMPLETED" && <p>Transfer completed successfully.</p>}
+                {isPendingApproval && verifiedResult.transaction?.id && <button type="button" className="btn btn-secondary btn-sm mt-2"
+                  disabled={cancelTransfer.isPending} onClick={() => cancelTransfer.mutate(verifiedResult.transaction.id)}>
+                  {cancelTransfer.isPending ? "Cancelling…" : "Cancel pending transfer"}
+                </button>}
+                <button type="button" className="btn btn-secondary btn-sm mt-2" onClick={() => {
+                  setSender(""); setReceiver(""); setAmount(""); setCurrency("BDT"); setOtp(""); setOtpStep(false); setVerifiedResult(null); setIdem("");
+                }}>Make another transfer</button>
               </div>
             )}
           </form>
         </article>
 
         <aside className="portal-card p6-panel">
-          <h2>Before you transfer</h2>
+          <h2>Transfer security</h2>
           <ul className="p6-steps">
-            <li>Sender account must belong to you.</li>
-            <li>Enter the recipient’s account number, not a database UUID.</li>
-            <li>Currency must be available on both accounts.</li>
-            <li>Backend may place a transfer on hold for risk review.</li>
+            <li>Only your active account can be used as the source.</li>
+            <li>Confirm the recipient account number and amount before requesting OTP.</li>
+            <li>OTP expires after 5 minutes; up to 5 incorrect attempts are allowed.</li>
+            <li>Resending OTP is limited by a 60-second cooldown.</li>
+            <li>Transfers over the daily limit may be queued for admin approval.</li>
+            <li>Pending approval transfers can be cancelled; backend releases the reserved amount.</li>
           </ul>
-          <p className="muted">
-            Canonical API: POST /api/v1/transfers. Both senderAccount and
-            receiverAccount are account-number strings. The legacy transaction
-            transfer route only authorizes and does not move money.
-          </p>
+          <p className="muted">The displayed limit is informational. Daily usage and BDT conversion are calculated by the backend and are not estimated in the browser.</p>
         </aside>
       </div>
     </section>
