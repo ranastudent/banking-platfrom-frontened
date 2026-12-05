@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../lib/api/apiClient";
 import { unwrapApiData } from "../../../lib/api/apiTypes";
@@ -222,6 +222,7 @@ export function WithdrawalPage(){return <MoneyMovementPage mode="withdrawal"/>}
 
 export function TransferPage() {
   const accounts = useAccounts();
+  const [searchParams, setSearchParams] = useSearchParams();
   const beneficiaries = useQuery<CustomerBeneficiary[]>({
     queryKey: ["beneficiaries"],
     queryFn: async () =>
@@ -231,8 +232,10 @@ export function TransferPage() {
   });
   const qc = useQueryClient();
 
+  const [mode, setMode] = useState<"INTERNAL" | "EXTERNAL">("INTERNAL");
   const [sender, setSender] = useState("");
   const [receiver, setReceiver] = useState("");
+  const [beneficiaryId, setBeneficiaryId] = useState("");
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState("BDT");
   const [idem, setIdem] = useState("");
@@ -249,12 +252,67 @@ export function TransferPage() {
 
   const selectedSender = accounts.data?.find((account) => account.accountNumber === sender);
   const selectedBalance = selectedSender?.balances?.find((balance) => balance.currencyCode === currency);
+  const selectedExternalBeneficiary = beneficiaries.data?.find((item) => item.id === beneficiaryId);
+  const externalRecipients = (beneficiaries.data ?? []).filter(
+    (item) => item.beneficiaryType === "EXTERNAL" && item.status === "ACTIVE",
+  );
   const amountValid = /^\d+(\.\d{1,8})?$/.test(amount) && Number(amount) > 0;
   const formLocked = otpStep || verifiedResult !== null;
+  const selectedInternalReceiver = beneficiaries.data?.find(
+    (item) => item.accountReference === receiver && item.beneficiaryType === "INTERNAL" && item.provider === "INTERNAL",
+  );
+
+  const resetTransferSelection = () => {
+    setOtpStep(false);
+    setOtp("");
+    setCooldown(0);
+    setVerifiedResult(null);
+    setIdem("");
+  };
+
+  // A beneficiary card can deep-link here with ?beneficiaryId=<uuid>.
+  // Resolve it from the authenticated customer's beneficiary list before filling the form.
+  useEffect(() => {
+    const requestedBeneficiaryId = searchParams.get("beneficiaryId");
+    if (!requestedBeneficiaryId || !beneficiaries.data) return;
+
+    const selected = beneficiaries.data.find((item) => item.id === requestedBeneficiaryId);
+    if (!selected || selected.status !== "ACTIVE") {
+      toast.error("The selected beneficiary is unavailable or inactive.");
+    } else if (selected.beneficiaryType === "INTERNAL" && selected.provider === "INTERNAL") {
+      setMode("INTERNAL");
+      setBeneficiaryId("");
+      setReceiver(selected.accountReference);
+      resetTransferSelection();
+      toast.success(`${selected.displayName} selected as transfer recipient.`);
+    } else if (selected.beneficiaryType === "EXTERNAL") {
+      setMode("EXTERNAL");
+      setReceiver("");
+      setBeneficiaryId(selected.id);
+      setCurrency(selected.currencyCode);
+      resetTransferSelection();
+      toast.success(`${selected.displayName} selected as external recipient.`);
+    } else {
+      toast.error("This beneficiary type cannot be used for transfers.");
+    }
+
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete("beneficiaryId");
+      return next;
+    }, { replace: true });
+  }, [searchParams, beneficiaries.data, setSearchParams]);
 
   const transferDetails = (): CreateInternalTransferRequest => ({
     senderAccount: sender,
     receiverAccount: receiver.trim(),
+    amount: amount.trim(),
+    currency: currency.toUpperCase(),
+  });
+
+  const externalTransferDetails = () => ({
+    senderAccount: sender,
+    beneficiaryId,
     amount: amount.trim(),
     currency: currency.toUpperCase(),
   });
@@ -285,10 +343,15 @@ export function TransferPage() {
   });
 
   const verifyOtp = useMutation<TransferResponseData, Error, void>({
-    mutationFn: async () =>
-      unwrap<TransferResponseData>(
-        await api.post("/transfers/otp/verify", { ...transferDetails(), otp }),
-      ),
+    mutationFn: async () => {
+      const key = idem || crypto.randomUUID();
+      setIdem(key);
+      return unwrap<TransferResponseData>(
+        await api.post("/transfers/otp/verify", { ...transferDetails(), otp }, {
+          headers: { "Idempotency-Key": key },
+        }),
+      );
+    },
     onSuccess: async (result) => {
       setVerifiedResult(result);
       setOtpStep(false);
@@ -297,6 +360,64 @@ export function TransferPage() {
         qc.invalidateQueries({ queryKey: ["customer", "accounts"] }),
         qc.invalidateQueries({ queryKey: ["customer", "transactions"] }),
       ]);
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+
+  const requestExternalOtp = useMutation<{ message: string; expiresInSeconds?: number }, Error, void>({
+    mutationFn: async () =>
+      unwrap<{ message: string; expiresInSeconds?: number }>(
+        await api.post("/transfers/external/otp/request", externalTransferDetails()),
+      ),
+    onSuccess: (result) => {
+      setOtpStep(true);
+      setOtp("");
+      setCooldown(60);
+      toast.success(result.message || "External transfer OTP sent to your registered email.");
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+
+  const verifyExternalOtp = useMutation<TransferResponseData, Error, void>({
+    mutationFn: async () => {
+      const key = idem || crypto.randomUUID();
+      setIdem(key);
+      return unwrap<TransferResponseData>(
+        await api.post("/transfers/external/otp/verify", { ...externalTransferDetails(), otp }, {
+          headers: { "Idempotency-Key": key },
+        }),
+      );
+    },
+    onSuccess: async (result) => {
+      setVerifiedResult(result);
+      setOtpStep(false);
+      toast.success(result.message || "External transfer request submitted.");
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["customer", "accounts"] }),
+        qc.invalidateQueries({ queryKey: ["customer", "transactions"] }),
+        qc.invalidateQueries({ queryKey: ["beneficiaries"] }),
+      ]);
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+
+  const refreshExternalStatus = useMutation<TransferResponseData, Error, string>({
+    mutationFn: async (transactionId) => {
+      const response = unwrap<{ transaction: CustomerTransaction }>(
+        await api.get(`/transfers/external/${encodeURIComponent(transactionId)}/status`),
+      );
+      return {
+        message: "External transfer status retrieved.",
+        transaction: response.transaction,
+      } as TransferResponseData;
+    },
+    onSuccess: async (result) => {
+      setVerifiedResult(result);
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["customer", "accounts"] }),
+        qc.invalidateQueries({ queryKey: ["customer", "transactions"] }),
+      ]);
+      toast.success("External transfer status refreshed.");
     },
     onError: (error) => toast.error(errorMessage(error)),
   });
@@ -321,17 +442,40 @@ export function TransferPage() {
 
   const transferStatus = String(verifiedResult?.transaction?.status ?? "").toUpperCase();
   const isPendingApproval = ["PENDING", "PENDING_APPROVAL", "PENDING_ADMIN_APPROVAL"].includes(transferStatus);
+  const canStart = Boolean(sender) && amountValid &&
+    (mode === "INTERNAL" ? Boolean(receiver.trim()) && (selectedInternalReceiver?.accountReference !== sender) && (receiver.trim() !== sender)
+      : Boolean(selectedExternalBeneficiary &&
+        selectedExternalBeneficiary.currencyCode === currency &&
+        ["VERIFIED", "SIMULATED"].includes(selectedExternalBeneficiary.verificationStatus ?? "")));
 
   return (
     <section className="portal-content p6-content">
-      <PageHeading title="Fund transfer" subtitle="Transfer securely between accounts using OTP verification." />
+      <PageHeading title="Fund transfer" subtitle="Transfer securely to internal accounts or verified external beneficiaries using OTP verification." />
       <div className="p6-form-layout">
         <article className="portal-card p6-panel">
           <form className="p6-form" onSubmit={(event) => {
             event.preventDefault();
-            if (otpStep) verifyOtp.mutate();
-            else if (!verifiedResult) requestOtp.mutate();
+            if (otpStep) {
+              if (mode === "EXTERNAL") verifyExternalOtp.mutate();
+              else verifyOtp.mutate();
+            } else if (!verifiedResult) {
+              if (mode === "EXTERNAL") requestExternalOtp.mutate();
+              else requestOtp.mutate();
+            }
           }}>
+            <label>
+              Transfer type
+              <select disabled={formLocked} value={mode} onChange={(event) => {
+                setMode(event.target.value as "INTERNAL" | "EXTERNAL");
+                setReceiver("");
+                setBeneficiaryId("");
+                resetVerification();
+              }}>
+                <option value="INTERNAL">Internal bank transfer</option>
+                <option value="EXTERNAL">External provider transfer</option>
+              </select>
+            </label>
+
             <label>
               From account
               <select required disabled={formLocked} value={sender} onChange={(event) => {
@@ -351,25 +495,62 @@ export function TransferPage() {
               {selectedBalance && <small>Available: {money(selectedBalance.availableBalance, currency)} · Locked: {money(selectedBalance.lockedBalance, currency)}</small>}
             </label>
 
-            <label>
-              Receiver account number
-              <input required disabled={formLocked} inputMode="text" autoComplete="off" value={receiver}
-                onChange={(event) => { setReceiver(event.target.value); resetVerification(); }}
-                placeholder="Recipient account number" />
-              <small>Use the recipient’s customer-facing account number, not a database UUID.</small>
-            </label>
-
-            {beneficiaries.data?.some((item) => item.beneficiaryType === "INTERNAL" && item.provider === "INTERNAL") && (
+            {mode === "INTERNAL" ? (
+              <>
+                <label>
+                  Receiver account number
+                  <input required disabled={formLocked} inputMode="text" autoComplete="off" value={receiver}
+                    onChange={(event) => { setReceiver(event.target.value); resetVerification(); }}
+                    placeholder="Recipient account number" />
+                  <small>Use the recipient’s customer-facing account number, not a database UUID.</small>
+                </label>
+                {(beneficiaries.data ?? []).some((item) => item.beneficiaryType === "INTERNAL" && item.provider === "INTERNAL" && item.status === "ACTIVE") && (
+                  <label>
+                    Saved internal beneficiary
+                    <select disabled={formLocked} value={selectedInternalReceiver?.id ?? ""} onChange={(event) => {
+                      const selected = beneficiaries.data?.find((item) => item.id === event.target.value);
+                      if (selected) { setReceiver(selected.accountReference); resetVerification(); }
+                      else { setReceiver(""); resetVerification(); }
+                    }}>
+                      <option value="">Choose saved beneficiary (optional)</option>
+                      {beneficiaries.data!.filter((item) => item.beneficiaryType === "INTERNAL" && item.provider === "INTERNAL" && item.status === "ACTIVE")
+                        .map((item) => <option key={item.id} value={item.id}>{item.displayName} · {item.accountReference}</option>)}
+                    </select>
+                  </label>
+                )}
+              </>
+            ) : (
               <label>
-                Saved internal beneficiary
-                <select disabled={formLocked} value="" onChange={(event) => {
+                Verified external beneficiary
+                <select required disabled={formLocked} value={beneficiaryId} onChange={(event) => {
                   const selected = beneficiaries.data?.find((item) => item.id === event.target.value);
-                  if (selected) { setReceiver(selected.accountReference); resetVerification(); }
+                  setBeneficiaryId(event.target.value);
+                  if (selected) setCurrency(selected.currencyCode);
+                  resetVerification();
                 }}>
-                  <option value="">Choose saved beneficiary (optional)</option>
-                  {beneficiaries.data.filter((item) => item.beneficiaryType === "INTERNAL" && item.provider === "INTERNAL")
-                    .map((item) => <option key={item.id} value={item.id}>{item.displayName} · {item.accountReference}</option>)}
+                  <option value="">Choose an external beneficiary</option>
+                  {externalRecipients.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.displayName} · {item.provider} · {item.currencyCode} · {item.verificationStatus ?? "UNVERIFIED"}
+                    </option>
+                  ))}
                 </select>
+                {selectedExternalBeneficiary && (
+                  <>
+                    <small>
+                      {selectedExternalBeneficiary.provider} · {selectedExternalBeneficiary.currencyCode} · Verification: {selectedExternalBeneficiary.verificationStatus ?? "UNVERIFIED"}
+                      {selectedExternalBeneficiary.verificationStatus !== "VERIFIED" && selectedExternalBeneficiary.verificationStatus !== "SIMULATED"
+                        ? " — recipient verification is required before transfer."
+                        : ""}
+                    </small>
+                    <label>
+                      Recipient account / provider reference
+                      <input value={selectedExternalBeneficiary.accountReference} readOnly aria-readonly="true" />
+                      <small>Auto-filled from the selected saved beneficiary. This value is not editable on the transfer screen.</small>
+                    </label>
+                  </>
+                )}
+                {externalRecipients.length === 0 && <small>No active external beneficiaries. Add and verify one from Beneficiaries first.</small>}
               </label>
             )}
 
@@ -379,18 +560,28 @@ export function TransferPage() {
                 value={amount} onChange={(event) => { setAmount(event.target.value); resetVerification(); }} placeholder="0.00" />
             </label>
 
-            <label>
-              Currency
-              <select required disabled={formLocked} value={currency} onChange={(event) => { setCurrency(event.target.value); resetVerification(); }}>
-                {(selectedSender?.balances ?? []).map((balance) => <option key={balance.currencyCode} value={balance.currencyCode}>{balance.currencyCode}</option>)}
-              </select>
-            </label>
+            {mode === "INTERNAL" ? (
+              <label>
+                Currency
+                <select required disabled={formLocked} value={currency} onChange={(event) => { setCurrency(event.target.value); resetVerification(); }}>
+                  {(selectedSender?.balances ?? []).map((balance) => <option key={balance.currencyCode} value={balance.currencyCode}>{balance.currencyCode}</option>)}
+                </select>
+              </label>
+            ) : (
+              <div className="p6-info-box">
+                <ShieldCheck size={16} />
+                <div><strong>External transfer currency</strong><br />
+                  Currency is fixed to the selected beneficiary’s saved currency ({selectedExternalBeneficiary?.currencyCode ?? "—"}). The backend validates provider and currency compatibility.</div>
+              </div>
+            )}
 
-            <div className="p6-info-box">
-              <ShieldCheck size={16} />
-              <div><strong>Daily transfer limit: ৳25,000 BDT equivalent</strong><br />
-                This is a customer-level limit across your accounts. Foreign-currency transfers are converted using the backend’s exchange rate. The backend determines whether this transfer completes immediately or requires admin approval.</div>
-            </div>
+            {mode === "INTERNAL" && (
+              <div className="p6-info-box">
+                <ShieldCheck size={16} />
+                <div><strong>Daily transfer limit: ৳25,000 BDT equivalent</strong><br />
+                  This is a customer-level limit across your accounts. Foreign-currency transfers are converted using the backend’s exchange rate. The backend determines whether this transfer completes immediately or requires admin approval.</div>
+              </div>
+            )}
 
             {otpStep && (
               <div className="p6-otp-panel">
@@ -403,33 +594,52 @@ export function TransferPage() {
                 </label>
                 <div className="p6-form-actions">
                   <button type="button" className="btn btn-secondary" onClick={() => resetVerification()}>Edit transfer</button>
-                  <button type="button" className="btn btn-secondary" disabled={cooldown > 0 || requestOtp.isPending}
-                    onClick={() => requestOtp.mutate()}>{cooldown > 0 ? `Resend in ${cooldown}s` : "Resend OTP"}</button>
+                  <button type="button" className="btn btn-secondary"
+                    disabled={cooldown > 0 || requestOtp.isPending || requestExternalOtp.isPending}
+                    onClick={() => mode === "EXTERNAL" ? requestExternalOtp.mutate() : requestOtp.mutate()}>
+                    {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend OTP"}
+                  </button>
                 </div>
               </div>
             )}
 
             {!verifiedResult && (
-              <button className="btn btn-primary" disabled={requestOtp.isPending || verifyOtp.isPending || !sender || !receiver.trim() || !amountValid || (!otpStep && sender === receiver.trim()) || (otpStep && !/^\d{6}$/.test(otp))}>
-                {requestOtp.isPending ? "Sending OTP…" : verifyOtp.isPending ? "Verifying…" : otpStep ? "Verify & continue transfer" : "Continue · Send OTP"}
+              <button className="btn btn-primary"
+                disabled={!canStart || requestOtp.isPending || verifyOtp.isPending || requestExternalOtp.isPending || verifyExternalOtp.isPending || (otpStep && !/^\d{6}$/.test(otp))}>
+                {requestOtp.isPending || requestExternalOtp.isPending ? "Sending OTP…" :
+                  verifyOtp.isPending || verifyExternalOtp.isPending ? "Verifying…" :
+                    otpStep ? "Verify & continue transfer" : "Continue · Send OTP"}
               </button>
             )}
 
-            {(requestOtp.isError || verifyOtp.isError) && <p className="p6-error-text" role="alert">{errorMessage(requestOtp.error ?? verifyOtp.error)}{otpStep && " Check the code and transfer details, then try again."}</p>}
+            {(requestOtp.isError || verifyOtp.isError || requestExternalOtp.isError || verifyExternalOtp.isError) &&
+              <p className="p6-error-text" role="alert">
+                {errorMessage(requestOtp.error ?? verifyOtp.error ?? requestExternalOtp.error ?? verifyExternalOtp.error)}
+                {otpStep && " Check the code and transfer details, then try again."}
+              </p>}
 
             {verifiedResult && (
               <div className="p6-success-box" role="status">
                 <Check /> <strong>{verifiedResult.message}</strong>
                 <div className="mt-2">Status: <Status value={transferStatus || "UNKNOWN"}/></div>
                 {verifiedResult.transaction?.id && <div>Transaction: {verifiedResult.transaction.id}</div>}
-                {isPendingApproval && <p>Your transfer is awaiting admin review. Funds are reserved; approval is required before completion.</p>}
+                {mode === "EXTERNAL" && verifiedResult.transaction?.id && transferStatus !== "COMPLETED" && transferStatus !== "FAILED" && (
+                  <button type="button" className="btn btn-secondary btn-sm mt-2"
+                    disabled={refreshExternalStatus.isPending}
+                    onClick={() => refreshExternalStatus.mutate(verifiedResult.transaction.id)}>
+                    {refreshExternalStatus.isPending ? "Checking…" : "Refresh provider status"}
+                  </button>
+                )}
+                {isPendingApproval && <p>Your internal transfer is awaiting admin review. Funds are reserved; approval is required before completion.</p>}
+                {transferStatus === "PROCESSING" && mode === "EXTERNAL" && <p>The provider has not confirmed the payout yet. Reserved funds remain locked until the backend confirms success or failure.</p>}
                 {transferStatus === "COMPLETED" && <p>Transfer completed successfully.</p>}
-                {isPendingApproval && verifiedResult.transaction?.id && <button type="button" className="btn btn-secondary btn-sm mt-2"
+                {transferStatus === "FAILED" && mode === "EXTERNAL" && <p>The provider reported failure. The backend should have released the reserved funds.</p>}
+                {mode === "INTERNAL" && isPendingApproval && verifiedResult.transaction?.id && <button type="button" className="btn btn-secondary btn-sm mt-2"
                   disabled={cancelTransfer.isPending} onClick={() => cancelTransfer.mutate(verifiedResult.transaction.id)}>
                   {cancelTransfer.isPending ? "Cancelling…" : "Cancel pending transfer"}
                 </button>}
                 <button type="button" className="btn btn-secondary btn-sm mt-2" onClick={() => {
-                  setSender(""); setReceiver(""); setAmount(""); setCurrency("BDT"); setOtp(""); setOtpStep(false); setVerifiedResult(null); setIdem("");
+                  setSender(""); setReceiver(""); setBeneficiaryId(""); setAmount(""); setCurrency("BDT"); setOtp(""); setOtpStep(false); setVerifiedResult(null); setIdem("");
                 }}>Make another transfer</button>
               </div>
             )}
@@ -440,13 +650,12 @@ export function TransferPage() {
           <h2>Transfer security</h2>
           <ul className="p6-steps">
             <li>Only your active account can be used as the source.</li>
-            <li>Confirm the recipient account number and amount before requesting OTP.</li>
-            <li>OTP expires after 5 minutes; up to 5 incorrect attempts are allowed.</li>
-            <li>Resending OTP is limited by a 60-second cooldown.</li>
-            <li>Transfers over the daily limit may be queued for admin approval.</li>
-            <li>Pending approval transfers can be cancelled; backend releases the reserved amount.</li>
+            <li>Internal and external transfers both require OTP verification.</li>
+            <li>External payouts can only use active, verified beneficiaries.</li>
+            <li>External provider outcomes may remain PROCESSING until reconciliation confirms the result.</li>
+            <li>Do not retry an uncertain external transfer with a new request; refresh its status first.</li>
           </ul>
-          <p className="muted">The displayed limit is informational. Daily usage and BDT conversion are calculated by the backend and are not estimated in the browser.</p>
+          <p className="muted">Provider verification and payout availability are enforced by the backend. A saved recipient does not mean a provider payout integration is live.</p>
         </aside>
       </div>
     </section>
@@ -454,11 +663,244 @@ export function TransferPage() {
 }
 
 export function BeneficiariesPage() {
- const qc=useQueryClient(); const [editing,setEditing]=useState<AnyRecord|null>(null); const [form,setForm]=useState({beneficiaryType:"INTERNAL",displayName:"",accountReference:"",provider:"INTERNAL",currencyCode:"BDT"});
- const q=useQuery<CustomerBeneficiary[]>({queryKey:["beneficiaries"],queryFn:async()=>unwrap<CustomerBeneficiaryListResponse>(await api.get("/beneficiaries",{params:{page:1,limit:100}})).beneficiaries});
- const save=useMutation({mutationFn:async()=>editing?unwrap(await api.patch(`/beneficiaries/${editing.id}`,{displayName:form.displayName,accountReference:form.accountReference,provider:form.provider,currencyCode:form.currencyCode})):unwrap(await api.post("/beneficiaries",form)),onSuccess:async()=>{toast.success(editing?"Beneficiary updated":"Beneficiary created");setEditing(null);setForm({beneficiaryType:"INTERNAL",displayName:"",accountReference:"",provider:"INTERNAL",currencyCode:"BDT"});await qc.invalidateQueries({queryKey:["beneficiaries"]});},onError:e=>toast.error(errorMessage(e))});
- const del=useMutation({mutationFn:(id:string)=>api.delete(`/beneficiaries/${id}`),onSuccess:async()=>{toast.success("Beneficiary deleted");await qc.invalidateQueries({queryKey:["beneficiaries"]});},onError:e=>toast.error(errorMessage(e))});
- return <section className="portal-content p6-content"><PageHeading title="Beneficiaries" subtitle="Create, update and remove your saved transfer recipients."/><div className="p6-form-layout"><article className="portal-card p6-panel"><h2>{editing?"Edit beneficiary":"Add beneficiary"}</h2><form className="p6-form" onSubmit={e=>{e.preventDefault();save.mutate();}}><label>Type<select value={form.beneficiaryType} onChange={e=>setForm({...form,beneficiaryType:e.target.value})}><option>INTERNAL</option><option>EXTERNAL</option></select></label><label>Display name<input required maxLength={100} value={form.displayName} onChange={e=>setForm({...form,displayName:e.target.value})}/></label><label>Account reference<input required maxLength={128} value={form.accountReference} onChange={e=>setForm({...form,accountReference:e.target.value})}/></label><label>Provider<select value={form.provider} onChange={e=>setForm({...form,provider:e.target.value})}>{["INTERNAL","BKASH","NAGAD","ROCKET","PAYPAL","PAYONEER","WISE"].map(x=><option key={x}>{x}</option>)}</select></label><label>Currency code<input required minLength={3} maxLength={3} pattern="[A-Za-z]{3}" value={form.currencyCode} onChange={e=>setForm({...form,currencyCode:e.target.value.toUpperCase()})}/></label><div className="p6-form-actions"><button className="btn btn-primary" disabled={save.isPending}>{save.isPending?"Saving…":editing?"Save changes":"Create beneficiary"}</button>{editing&&<button type="button" className="btn btn-secondary" onClick={()=>{setEditing(null);setForm({beneficiaryType:"INTERNAL",displayName:"",accountReference:"",provider:"INTERNAL",currencyCode:"BDT"});}}>Cancel</button>}</div></form></article><article className="portal-card p6-panel"><div className="p6-panel-head"><div><h2>Saved beneficiaries</h2><p>Your saved recipients</p></div></div>{q.isLoading?<State/>:q.isError?<State kind="error" message={errorMessage(q.error)} retry={()=>void q.refetch()}/>:!q.data?.length?<State kind="empty" message="You have not added any beneficiaries yet."/>:<div className="p6-beneficiary-list">{(q.data ?? []).map((b:AnyRecord)=><div className="p6-beneficiary" key={b.id}><div><strong>{b.displayName}</strong><span>{b.accountReference}</span><small>{b.beneficiaryType} · {b.provider??"No provider"} · {b.currencyCode}</small><Status value={b.status}/></div><div className="p6-inline-actions"><button className="btn btn-secondary btn-sm" onClick={()=>{setEditing(b);setForm({beneficiaryType:b.beneficiaryType,displayName:b.displayName,accountReference:b.accountReference,provider:b.provider??"INTERNAL",currencyCode:b.currencyCode});}}>Edit</button><button className="btn btn-danger btn-sm" disabled={del.isPending} onClick={()=>{if(confirm(`Delete beneficiary ${b.displayName}?`))del.mutate(b.id);}}>Delete</button></div></div>)}</div>}</article></div></section>;
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const [editing, setEditing] = useState<AnyRecord | null>(null);
+  const emptyForm = {
+    beneficiaryType: "INTERNAL",
+    displayName: "",
+    accountReference: "",
+    provider: "INTERNAL",
+    currencyCode: "BDT",
+  };
+  const [form, setForm] = useState(emptyForm);
+
+  const q = useQuery<CustomerBeneficiary[]>({
+    queryKey: ["beneficiaries"],
+    queryFn: async () =>
+      unwrap<CustomerBeneficiaryListResponse>(
+        await api.get("/beneficiaries", { params: { page: 1, limit: 100 } }),
+      ).beneficiaries,
+  });
+
+  const isExternal = form.beneficiaryType === "EXTERNAL";
+  const providerOptions = ["BKASH", "NAGAD", "ROCKET", "PAYPAL", "PAYONEER", "WISE", "STRIPE"];
+  const recipientLabel = form.provider === "PAYPAL" || form.provider === "PAYONEER"
+    ? "Recipient email"
+    : form.provider === "STRIPE"
+      ? "Connected Stripe account ID"
+      : form.provider === "WISE"
+        ? "Recipient email or Wise recipient ID"
+        : "Recipient mobile number";
+
+  const referencePattern = form.provider === "BKASH" || form.provider === "NAGAD" || form.provider === "ROCKET"
+    ? "^01[3-9][0-9]{8}$"
+    : form.provider === "PAYPAL" || form.provider === "PAYONEER"
+      ? "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+      : form.provider === "STRIPE"
+        ? "^acct_[A-Za-z0-9]{8,64}$"
+        : undefined;
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const payload = {
+        ...form,
+        beneficiaryType: isExternal ? "EXTERNAL" : "INTERNAL",
+        provider: isExternal ? form.provider : "INTERNAL",
+        currencyCode: form.currencyCode.toUpperCase(),
+        accountReference: form.accountReference.trim(),
+      };
+      return editing
+        ? unwrap(await api.patch(`/beneficiaries/${editing.id}`, {
+            displayName: payload.displayName,
+          }))
+        : unwrap(await api.post("/beneficiaries", payload));
+    },
+    onSuccess: async () => {
+      toast.success(editing ? "Beneficiary updated. Verify the recipient again if its details changed." : "Beneficiary created.");
+      setEditing(null);
+      setForm(emptyForm);
+      await qc.invalidateQueries({ queryKey: ["beneficiaries"] });
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+
+  const verify = useMutation({
+    mutationFn: async (beneficiaryId: string) =>
+      unwrap(await api.post(`/beneficiaries/${encodeURIComponent(beneficiaryId)}/verify`, {})),
+    onSuccess: async (result: AnyRecord) => {
+      toast.success(result?.message ?? "Recipient verification request completed.");
+      await qc.invalidateQueries({ queryKey: ["beneficiaries"] });
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+
+  const del = useMutation({
+    mutationFn: (id: string) => api.delete(`/beneficiaries/${encodeURIComponent(id)}`),
+    onSuccess: async () => {
+      toast.success("Beneficiary deleted");
+      await qc.invalidateQueries({ queryKey: ["beneficiaries"] });
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+
+  const startEdit = (beneficiary: CustomerBeneficiary) => {
+    setEditing(beneficiary);
+    setForm({
+      beneficiaryType: beneficiary.beneficiaryType,
+      displayName: beneficiary.displayName,
+      accountReference: beneficiary.accountReference,
+      provider: beneficiary.provider ?? "INTERNAL",
+      currencyCode: beneficiary.currencyCode,
+    });
+  };
+
+  const resetForm = () => {
+    setEditing(null);
+    setForm(emptyForm);
+  };
+
+  return (
+    <section className="portal-content p6-content">
+      <PageHeading title="Beneficiaries" subtitle="Save internal recipients or external provider recipients. External recipients must be verified before payout." />
+      <div className="p6-form-layout">
+        <article className="portal-card p6-panel">
+          <h2>{editing ? "Edit beneficiary" : "Add beneficiary"}</h2>
+          <form className="p6-form" onSubmit={(event) => { event.preventDefault(); save.mutate(); }}>
+            <label>
+              Beneficiary type
+              <select value={form.beneficiaryType} disabled={Boolean(editing)} onChange={(event) => {
+                const nextType = event.target.value;
+                setForm({
+                  ...form,
+                  beneficiaryType: nextType,
+                  provider: nextType === "INTERNAL" ? "INTERNAL" : "BKASH",
+                  currencyCode: nextType === "INTERNAL" ? "BDT" : "BDT",
+                });
+              }}>
+                <option value="INTERNAL">Internal bank account</option>
+                <option value="EXTERNAL">External provider</option>
+              </select>
+              {editing && <small>Beneficiary type cannot be changed after creation. Create a new beneficiary to change the type.</small>}
+            </label>
+
+            <label>
+              Display name
+              <input required maxLength={100} value={form.displayName}
+                onChange={(event) => setForm({ ...form, displayName: event.target.value })} />
+            </label>
+
+            {isExternal && (
+              <label>
+                Provider
+                <select value={form.provider} disabled={Boolean(editing)} onChange={(event) => setForm({ ...form, provider: event.target.value })}>
+                  {providerOptions.map((provider) => <option key={provider} value={provider}>{provider}</option>)}
+                </select>
+                {editing && <small>Provider cannot be changed while editing an existing beneficiary.</small>}
+              </label>
+            )}
+
+            <label>
+              {isExternal ? recipientLabel : "Recipient account number"}
+              <input required maxLength={128} readOnly={Boolean(editing)}
+                inputMode={isExternal && ["BKASH", "NAGAD", "ROCKET"].includes(form.provider) ? "numeric" : "text"}
+                autoComplete="off"
+                pattern={isExternal ? referencePattern : undefined}
+                value={form.accountReference}
+                onChange={(event) => setForm({ ...form, accountReference: event.target.value })}
+                placeholder={isExternal ? "Enter provider recipient reference" : "Customer-facing account number"} />
+              {isExternal && (
+                <small>
+                  {["BKASH", "NAGAD", "ROCKET"].includes(form.provider)
+                    ? "Use a Bangladesh mobile number: 01XXXXXXXXX."
+                    : form.provider === "STRIPE"
+                      ? "Use the recipient's connected account ID beginning with acct_."
+                      : form.provider === "WISE"
+                        ? "Use an email address or the recipient identifier supplied by Wise."
+                        : "Use the recipient email address registered with the provider."}
+                </small>
+              )}
+            </label>
+
+            <label>
+              Currency code
+              <input required minLength={3} maxLength={3} pattern="[A-Za-z]{3}"
+                readOnly={Boolean(editing) || (isExternal && ["BKASH", "NAGAD", "ROCKET"].includes(form.provider))}
+                value={form.currencyCode}
+                onChange={(event) => setForm({ ...form, currencyCode: event.target.value.toUpperCase() })} />
+              {isExternal && ["BKASH", "NAGAD", "ROCKET"].includes(form.provider) && <small>Local mobile wallet providers require BDT.</small>}
+            </label>
+
+            {isExternal && (
+              <div className="p6-info-box">
+                <ShieldCheck size={16} />
+                <div>
+                  <strong>Recipient verification is required</strong><br />
+                  Saving an external beneficiary does not verify ownership or enable payouts. Use the Verify recipient action after saving. Real provider verification depends on a configured backend adapter.
+                </div>
+              </div>
+            )}
+
+            <div className="p6-form-actions">
+              <button className="btn btn-primary" disabled={save.isPending || !form.displayName.trim() || !form.accountReference.trim()}>
+                {save.isPending ? "Saving…" : editing ? "Save changes" : "Create beneficiary"}
+              </button>
+              {editing && <button type="button" className="btn btn-secondary" onClick={resetForm}>Cancel</button>}
+            </div>
+          </form>
+        </article>
+
+        <article className="portal-card p6-panel">
+          <div className="p6-panel-head"><div><h2>Saved beneficiaries</h2><p>Your saved recipients and verification state</p></div></div>
+          {q.isLoading ? <State /> :
+            q.isError ? <State kind="error" message={errorMessage(q.error)} retry={() => void q.refetch()} /> :
+              !q.data?.length ? <State kind="empty" message="You have not added any beneficiaries yet." /> :
+                <div className="p6-beneficiary-list">
+                  {(q.data ?? []).map((beneficiary) => (
+                    <div className="p6-beneficiary" key={beneficiary.id}>
+                      <div>
+                        <strong>{beneficiary.displayName}</strong>
+                        <span>{beneficiary.accountReference}</span>
+                        <small>{beneficiary.beneficiaryType} · {beneficiary.provider ?? "INTERNAL"} · {beneficiary.currencyCode}</small>
+                        <Status value={beneficiary.status} />
+                        {beneficiary.beneficiaryType === "EXTERNAL" && (
+                          <div className="mt-2">
+                            <small>Recipient verification: </small>
+                            <Status value={beneficiary.verificationStatus ?? "UNVERIFIED"} />
+                            {beneficiary.verifiedAt && <small> · Verified {date(beneficiary.verifiedAt)}</small>}
+                            {beneficiary.verificationAttempts !== undefined && <small> · Attempts {beneficiary.verificationAttempts}/5</small>}
+                          </div>
+                        )}
+                      </div>
+                      <div className="p6-inline-actions">
+                        {beneficiary.status === "ACTIVE" && (
+                          <button
+                            className="btn btn-primary btn-sm"
+                            type="button"
+                            onClick={() => navigate(`/customer/transfer?beneficiaryId=${encodeURIComponent(beneficiary.id)}`)}
+                          >
+                            Transfer
+                          </button>
+                        )}
+                        {beneficiary.beneficiaryType === "EXTERNAL" && beneficiary.status === "ACTIVE" && beneficiary.verificationStatus !== "VERIFIED" && beneficiary.verificationStatus !== "SIMULATED" && (
+                          <button className="btn btn-primary btn-sm" disabled={verify.isPending}
+                            onClick={() => verify.mutate(beneficiary.id)}>
+                            {verify.isPending && verify.variables === beneficiary.id ? "Verifying…" : "Verify recipient"}
+                          </button>
+                        )}
+                        <button className="btn btn-secondary btn-sm" onClick={() => startEdit(beneficiary)}>Edit</button>
+                        <button className="btn btn-danger btn-sm" disabled={del.isPending}
+                          onClick={() => { if (confirm(`Delete beneficiary ${beneficiary.displayName}?`)) del.mutate(beneficiary.id); }}>
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>}
+        </article>
+      </div>
+    </section>
+  );
 }
 
 export function NotificationsPage() {

@@ -52,6 +52,10 @@ export type CustomerBeneficiary = {
   provider: string;
   currencyCode: string;
   status?: string;
+  verificationStatus?: "UNVERIFIED" | "PENDING" | "VERIFIED" | "SIMULATED" | "FAILED";
+  verifiedAt?: string | null;
+  verificationReference?: string | null;
+  verificationAttempts?: number;
 };
 
 export type CustomerAccountListResponse = { accounts: CustomerAccount[] };
