@@ -14,12 +14,11 @@ import type {
   TransferResponseData,
   CustomerNotificationListResponse,
   CustomerProfile,
-  CustomerDecisionExplanation,
   CustomerFxRequest,
 } from "../customer.types";
 import { useAuth } from "../../../app/providers/AuthProvider";
 import { toast } from "sonner";
-import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Bell, Check, ChevronLeft, CircleAlert, CreditCard, RefreshCw, Search, ShieldCheck, UserRound, Wallet } from "lucide-react";
+import { Activity, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Bell, Check, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, Clock, CreditCard, FileText, LockKeyhole, MessageSquare, RefreshCw, Search, ShieldAlert, ShieldCheck, UserRound, Wallet } from "lucide-react";
 
 import type { ReactNode } from "react";
 type AnyRecord = Record<string, any>;
@@ -920,10 +919,259 @@ export function ProfilePage() {
  return <section className="portal-content p6-content"><PageHeading title="Profile & settings" subtitle="View your profile and update the fields supported by the backend."/><article className="portal-card p6-panel p6-profile"><div className="p6-profile-avatar"><UserRound size={28}/></div>{q.isLoading?<State/>:q.isError?<State kind="error" message={errorMessage(q.error)} retry={()=>void q.refetch()}/>:<><div className="p6-profile-meta"><h2>{profile?.name??"Customer"}</h2><p>{profile?.email??"—"}</p><Status value={profile?.status}/><small>Role: {profile?.role??"CUSTOMER"}</small></div><form className="p6-form p6-profile-form" onSubmit={e=>{e.preventDefault();update.mutate();}}><label>Name<input required minLength={2} maxLength={100} value={name??profile?.name??""} onChange={e=>setName(e.target.value)}/></label><label>Phone<input minLength={7} maxLength={20} value={phone??profile?.phone??""} onChange={e=>setPhone(e.target.value)}/></label><label>Email<input disabled value={profile?.email??""}/><small>Email changes are not supported by the current backend.</small></label><div className="p6-info-box">Only name and phone can be updated. Password, email and avatar editing endpoints are not present in the supplied backend source.</div><button className="btn btn-primary" disabled={update.isPending}>{update.isPending?"Saving…":"Save profile"}</button></form></>}</article></section>;
 }
 
+type DecisionRecord = {
+  publicReference: string;
+  phase?: string;
+  decision?: string;
+  status?: string;
+  securityStatus?: string;
+  customerTitle?: string;
+  customerMessage?: string;
+  customerReasons?: string[];
+  requiredActions?: string[];
+  transaction?: {
+    reference?: string | null;
+    type?: string | null;
+    status?: string | null;
+    amount?: string | null;
+    currency?: string | null;
+    recipient?: string | null;
+    createdAt?: string | null;
+  };
+  transactionImpact?: AnyRecord;
+  decisionAt?: string | null;
+  createdAt?: string;
+  decisionVersion?: number;
+};
+type DecisionSummary = {
+  totalDecisions?: number;
+  approved?: number;
+  underReview?: number;
+  stepUpRequired?: number;
+  blocked?: number;
+  informational?: number;
+};
+type DecisionTimelineEvent = {
+  eventType?: string;
+  publicTitle?: string;
+  publicMessage?: string;
+  occurredAt?: string;
+};
+
+const decisionLabel = (value?: string | null) =>
+  (value ?? "UNKNOWN").replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+const isAppealEligible = (status?: string) =>
+  ["UNDER_REVIEW", "BLOCKED", "REJECTED", "STEP_UP_REQUIRED"].includes(String(status ?? "").toUpperCase());
+const isSecurityActionEligible = isAppealEligible;
+
 export function DecisionExplanationsPage() {
- const q=useQuery<CustomerDecisionExplanation[]>({queryKey:["decision-explanations"],queryFn:async()=>unwrap<CustomerDecisionExplanation[]>(await api.get("/customer/decision-explanations/me",{params:{page:1,limit:50}}))});
- const rows=q.data ?? [];
- return <section className="portal-content p6-content"><PageHeading title="Decision explanations" subtitle="Understand security and risk decisions associated with your transactions."/><article className="portal-card p6-panel">{q.isLoading?<State/>:q.isError?<State kind="error" message={errorMessage(q.error)} retry={()=>void q.refetch()}/>:rows.length===0?<State kind="empty" message="There are no decision explanations for your account."/>:<div className="p6-decision-list">{rows.map((d:AnyRecord,i:number)=><div className="p6-decision" key={`${d.publicReference??i}`}><div className="p6-panel-head"><div><h2>{d.customerTitle??"Transaction decision"}</h2><p>{d.publicReference??"Decision record"} · {d.phase??"—"} · {date(d.createdAt)}</p></div><Status value={d.status??d.decision}/></div><p>{d.customerMessage}</p>{Array.isArray(d.reasonCodes)&&<p className="muted">Reason codes: {d.reasonCodes.join(", ")}</p>}{Array.isArray(d.requiredActions)&&<div><strong>Suggested actions</strong><ul>{d.requiredActions.map((a:string)=> <li key={a}>{a}</li>)}</ul></div>}{d.transactionImpact&&<div className="p6-info-box">Transaction status: {d.transactionImpact.transactionStatus??"—"} · Funds movement confirmed: {String(d.transactionImpact.fundsMovementConfirmed??"Not specified")}</div>}</div>)}</div>}</article></section>;
+  const [filters, setFilters] = useState({ search: "", decision: "", status: "", transactionType: "" });
+  const [activeReference, setActiveReference] = useState("");
+  const [confirmationNote, setConfirmationNote] = useState("");
+  const [appealReason, setAppealReason] = useState("");
+  const [appealDescription, setAppealDescription] = useState("");
+  const [showConfirmation, setShowConfirmation] = useState(false);
+  const [showAppeal, setShowAppeal] = useState(false);
+  const [confirmationChoice, setConfirmationChoice] = useState<"INITIATED" | "NOT_INITIATED">("INITIATED");
+  const queryClient = useQueryClient();
+
+  const summary = useQuery<DecisionSummary>({
+    queryKey: ["customer", "decision-center", "summary"],
+    queryFn: async () => unwrap<DecisionSummary>(await api.get("/customer/decision-explanations/summary")),
+  });
+  const decisions = useQuery<DecisionRecord[]>({
+    queryKey: ["customer", "decision-center", "list", filters],
+    queryFn: async () => unwrap<DecisionRecord[]>(await api.get("/customer/decision-explanations/me", {
+      params: {
+        page: 1, limit: 50, locale: "en", sort: "desc",
+        ...(filters.search.trim() ? { search: filters.search.trim() } : {}),
+        ...(filters.decision ? { decision: filters.decision } : {}),
+        ...(filters.status ? { status: filters.status } : {}),
+        ...(filters.transactionType ? { transactionType: filters.transactionType } : {}),
+      },
+    })),
+  });
+  const rows = decisions.data ?? [];
+  const active = rows.find((item) => item.publicReference === activeReference) ?? null;
+
+  const detail = useQuery<DecisionRecord>({
+    queryKey: ["customer", "decision-center", "detail", activeReference],
+    enabled: Boolean(activeReference),
+    queryFn: async () => unwrap<DecisionRecord>(await api.get(`/customer/decision-explanations/${encodeURIComponent(activeReference)}`, { params: { locale: "en" } })),
+  });
+  const timeline = useQuery<DecisionTimelineEvent[]>({
+    queryKey: ["customer", "decision-center", "timeline", activeReference],
+    enabled: Boolean(activeReference),
+    queryFn: async () => unwrap<DecisionTimelineEvent[]>(await api.get(`/customer/decision-explanations/${encodeURIComponent(activeReference)}/timeline`, { params: { locale: "en" } })),
+  });
+  const impact = useQuery<AnyRecord>({
+    queryKey: ["customer", "decision-center", "impact", activeReference],
+    enabled: Boolean(activeReference),
+    queryFn: async () => unwrap<AnyRecord>(await api.get(`/customer/decision-explanations/${encodeURIComponent(activeReference)}/impact`)),
+  });
+  const appeals = useQuery<AnyRecord[]>({
+    queryKey: ["customer", "decision-center", "appeals", activeReference],
+    enabled: Boolean(activeReference),
+    queryFn: async () => unwrap<AnyRecord[]>(await api.get(`/customer/decision-explanations/${encodeURIComponent(activeReference)}/appeals`)),
+  });
+
+  const selected = detail.data ?? active;
+  const securityStatus = String(selected?.securityStatus ?? selected?.status ?? "").toUpperCase();
+  const hasAppeal = (appeals.data ?? []).length > 0;
+
+  const confirmMutation = useMutation({
+    mutationFn: async () => unwrap<AnyRecord>(await api.post(
+      `/customer/decision-explanations/${encodeURIComponent(activeReference)}/confirm`,
+      { confirmation: confirmationChoice, ...(confirmationNote.trim() ? { assertionNote: confirmationNote.trim() } : {}) },
+    )),
+    onSuccess: async (result) => {
+      toast.success(confirmationChoice === "NOT_INITIATED"
+        ? `Security report received${result?.incidentReference ? ` · ${result.incidentReference}` : ""}.`
+        : "Your confirmation has been recorded.");
+      setShowConfirmation(false);
+      setConfirmationNote("");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["customer", "decision-center"] }),
+        queryClient.invalidateQueries({ queryKey: ["customer", "notifications"] }),
+      ]);
+      void detail.refetch(); void timeline.refetch();
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+  const appealMutation = useMutation({
+    mutationFn: async () => unwrap<AnyRecord>(await api.post(
+      `/customer/decision-explanations/${encodeURIComponent(activeReference)}/appeals`,
+      { reason: appealReason.trim(), ...(appealDescription.trim() ? { description: appealDescription.trim() } : {}) },
+    )),
+    onSuccess: async (result) => {
+      toast.success(`Appeal submitted${result?.caseReference ? ` · ${result.caseReference}` : ""}.`);
+      setShowAppeal(false); setAppealReason(""); setAppealDescription("");
+      await queryClient.invalidateQueries({ queryKey: ["customer", "decision-center", "appeals", activeReference] });
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+
+  const total = summary.data?.totalDecisions ?? rows.length;
+  const securityAlerts = (summary.data?.underReview ?? 0) + (summary.data?.blocked ?? 0) + (summary.data?.stepUpRequired ?? 0);
+  const openDetails = (reference: string) => {
+    setActiveReference(reference);
+    setShowAppeal(false);
+    setShowConfirmation(false);
+  };
+
+  return <section className="portal-content p6-content decision-center">
+    <PageHeading
+      title="Risk & Security Center"
+      subtitle="Understand transaction security decisions, review their impact, and take action when needed."
+      action={<span className="decision-secure-label"><ShieldCheck size={15}/> Private customer view</span>}
+    />
+
+    <div className="decision-intro">
+      <div className="decision-intro-icon"><ShieldCheck size={22}/></div>
+      <div><strong>Your account security, explained clearly</strong><p>Review the status of your transactions and the actions available to you. Sensitive internal risk information is kept private.</p></div>
+    </div>
+
+    {summary.isError && <div className="decision-inline-error"><CircleAlert size={16}/><span>Decision summary is temporarily unavailable.</span><button className="p6-inline-btn" onClick={() => void summary.refetch()}>Retry</button></div>}
+
+    <div className="decision-metrics">
+      <article className="portal-card decision-metric"><span className="decision-metric-icon"><Activity size={18}/></span><div><small>Total decisions</small><strong>{summary.isLoading ? "—" : total}</strong><span>Security decisions on your transactions</span></div></article>
+      <article className="portal-card decision-metric"><span className="decision-metric-icon success"><Check size={18}/></span><div><small>Approved</small><strong>{summary.isLoading ? "—" : summary.data?.approved ?? "—"}</strong><span>No additional review required</span></div></article>
+      <article className="portal-card decision-metric"><span className="decision-metric-icon warning"><Clock size={18}/></span><div><small>Under review</small><strong>{summary.isLoading ? "—" : summary.data?.underReview ?? "—"}</strong><span>Awaiting a security review</span></div></article>
+      <article className="portal-card decision-metric"><span className="decision-metric-icon danger"><ShieldAlert size={18}/></span><div><small>Security alerts</small><strong>{summary.isLoading ? "—" : securityAlerts}</strong><span>Blocked or under-review decisions</span></div></article>
+      <article className="portal-card decision-metric"><span className="decision-metric-icon info"><LockKeyhole size={18}/></span><div><small>Step-up required</small><strong>{summary.isLoading ? "—" : summary.data?.stepUpRequired ?? "—"}</strong><span>Additional verification may be needed</span></div></article>
+    </div>
+
+    {securityAlerts > 0 && <div className="decision-alert-banner"><ShieldAlert size={19}/><div><strong>Some transactions need your attention</strong><p>Open a decision to review its customer guidance. If you do not recognize a transaction, use the security confirmation action.</p></div></div>}
+
+    <div className="decision-workspace">
+      <article className="portal-card p6-panel decision-history">
+        <div className="p6-panel-head"><div><h2>Transaction decision history</h2><p>Search and filter your recent security decisions.</p></div><span className="decision-count">{rows.length} shown</span></div>
+        <div className="decision-filters">
+          <label className="decision-search"><Search size={16}/><input aria-label="Search decision reference" placeholder="Search decision reference…" value={filters.search} onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}/></label>
+          <label><span>Decision</span><select value={filters.decision} onChange={(e) => setFilters((f) => ({ ...f, decision: e.target.value }))}><option value="">All decisions</option>{["APPROVED","ON_HOLD","REJECTED","CANCELLED","NEEDS_VERIFICATION","PROCESSING"].map((v) => <option key={v} value={v}>{decisionLabel(v)}</option>)}</select></label>
+          <label><span>Security status</span><select value={filters.status} onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}><option value="">All statuses</option>{["APPROVED","UNDER_REVIEW","STEP_UP_REQUIRED","BLOCKED","REJECTED","INFORMATIONAL"].map((v) => <option key={v} value={v}>{decisionLabel(v)}</option>)}</select></label>
+          <label><span>Transaction</span><select value={filters.transactionType} onChange={(e) => setFilters((f) => ({ ...f, transactionType: e.target.value }))}><option value="">All types</option><option value="INTERNAL_TRANSFER">Internal transfer</option><option value="EXTERNAL_TRANSFER">External transfer</option></select></label>
+        </div>
+
+        {decisions.isLoading ? <State/> : decisions.isError ? <State kind="error" message={errorMessage(decisions.error)} retry={() => void decisions.refetch()}/> : rows.length === 0 ? <State kind="empty" message="No decision records match your filters."/> :
+          <div className="decision-record-list">{rows.map((item) => {
+            const selectedRow = activeReference === item.publicReference;
+            const tx = item.transaction;
+            return <button type="button" className={`decision-record ${selectedRow ? "selected" : ""}`} key={item.publicReference} onClick={() => openDetails(item.publicReference)}>
+              <span className={`decision-record-icon ${String(item.securityStatus ?? item.status).toLowerCase()}`}><ShieldCheck size={17}/></span>
+              <span className="decision-record-main"><strong>{item.customerTitle ?? "Transaction security update"}</strong><small>{item.publicReference} · {decisionLabel(tx?.type)} · {date(item.decisionAt ?? item.createdAt)}</small><span>{item.customerMessage ?? "Open this record to review the decision details."}</span></span>
+              <span className="decision-record-side"><Status value={item.securityStatus ?? item.status ?? item.decision}/><ChevronRight size={17}/></span>
+            </button>;
+          })}</div>}
+        <p className="decision-privacy-note"><LockKeyhole size={13}/> Only customer-safe explanations are displayed here. Internal risk scores and investigation evidence are not exposed.</p>
+      </article>
+
+      <aside className="portal-card p6-panel decision-detail">
+        {!activeReference ? <div className="decision-detail-empty"><span><FileText size={25}/></span><strong>Select a decision</strong><p>Choose a transaction from the history to view its explanation, timeline, fund impact, and available actions.</p></div> :
+          detail.isLoading ? <State/> : detail.isError ? <State kind="error" message={errorMessage(detail.error)} retry={() => void detail.refetch()}/> : !selected ? <State kind="empty" message="Decision details are unavailable."/> :
+          <>
+            <div className="decision-detail-head"><div><p className="eyebrow">DECISION DETAILS</p><h2>{selected.customerTitle ?? "Transaction security update"}</h2><small>{selected.publicReference}</small></div><button type="button" className="decision-close" aria-label="Clear selected decision" onClick={() => setActiveReference("")}>×</button></div>
+            <Status value={selected.securityStatus ?? selected.status ?? selected.decision}/>
+            <p className="decision-customer-message">{selected.customerMessage}</p>
+            {selected.customerReasons?.length ? <div className="decision-detail-section"><h3>What this means</h3><ul className="decision-reason-list">{selected.customerReasons.map((reason, index) => <li key={`${reason}-${index}`}><CheckCircle2 size={15}/>{decisionLabel(reason)}</li>)}</ul></div> : null}
+            {selected.requiredActions?.length ? <div className="decision-detail-section"><h3>What you can do</h3><ul className="decision-action-list">{selected.requiredActions.map((action, index) => <li key={`${action}-${index}`}>{action}</li>)}</ul></div> : null}
+
+            <div className="decision-transaction-card">
+              <div><small>Transaction reference</small><strong>{selected.transaction?.reference ?? "Not available"}</strong></div>
+              <div><small>Amount</small><strong>{selected.transaction?.amount ? money(selected.transaction.amount, selected.transaction.currency ?? "BDT") : "Not available"}</strong></div>
+              <div><small>Transaction status</small><strong>{decisionLabel(selected.transaction?.status)}</strong></div>
+              <div><small>Transaction date</small><strong>{date(selected.transaction?.createdAt ?? selected.createdAt)}</strong></div>
+            </div>
+
+            <div className="decision-detail-section">
+              <div className="decision-section-heading"><h3>Funds impact</h3><button type="button" className="p6-inline-btn" onClick={() => void impact.refetch()}>Refresh</button></div>
+              {impact.isLoading ? <small className="muted">Checking ledger impact…</small> : impact.isError ? <small className="decision-muted">Funds impact is temporarily unavailable.</small> :
+                <div className="decision-impact-grid">
+                  {[
+                    ["Funds debited", impact.data?.fundsDebited],
+                    ["Funds credited", impact.data?.fundsCredited],
+                    ["Funds reserved", impact.data?.fundsReserved],
+                    ["Funds released", impact.data?.fundsReleased],
+                    ["Funds reversed", impact.data?.fundsReversed],
+                  ].map(([label, value]) => <div key={String(label)}><span>{String(label)}</span><strong className={value ? "yes" : "no"}>{value ? "Confirmed" : "No"}</strong></div>)}
+                  <p>{impact.data?.transactionStatus ? `Current transaction state: ${decisionLabel(impact.data.transactionStatus)}.` : "Impact information is based on the current transaction ledger state."}</p>
+                </div>}
+            </div>
+
+            <div className="decision-detail-section">
+              <div className="decision-section-heading"><h3>Decision timeline</h3><button type="button" className="p6-inline-btn" onClick={() => void timeline.refetch()}>Refresh</button></div>
+              {timeline.isLoading ? <small className="muted">Loading timeline…</small> : timeline.isError ? <small className="decision-muted">Timeline is temporarily unavailable.</small> : (timeline.data ?? []).length === 0 ? <small className="decision-muted">No timeline events are available yet.</small> :
+                <div className="decision-timeline">{timeline.data?.map((event, index) => <div className="decision-timeline-event" key={`${event.eventType}-${index}`}><span className="decision-timeline-dot"><Check size={11}/></span><div><strong>{event.publicTitle ?? decisionLabel(event.eventType)}</strong><p>{event.publicMessage}</p><small>{date(event.occurredAt)}</small></div></div>)}</div>}
+            </div>
+
+            {isSecurityActionEligible(securityStatus) && <div className="decision-action-panel">
+              <h3><ShieldCheck size={16}/> Security confirmation</h3>
+              <p>Tell us whether you recognize this transaction. If you report that you did not initiate it, we will create a security incident and revoke your refresh sessions. Your current access token may remain active briefly until it expires.</p>
+              <div className="decision-action-buttons">
+                <button className="btn btn-secondary" type="button" onClick={() => { setConfirmationChoice("INITIATED"); setShowConfirmation(true); }}>I recognize this</button>
+                <button className="btn btn-danger" type="button" onClick={() => { setConfirmationChoice("NOT_INITIATED"); setShowConfirmation(true); }}>I did not initiate this</button>
+              </div>
+            </div>}
+
+            {showConfirmation && <div className="decision-form-panel">
+              <h3>{confirmationChoice === "NOT_INITIATED" ? "Report an unrecognized transaction" : "Confirm this transaction"}</h3>
+              <p>{confirmationChoice === "NOT_INITIATED" ? "This creates a security incident for investigation. Do not include passwords, PINs, or OTPs." : "Confirm only if you recognize this transaction."}</p>
+              <label>Additional details (optional)<textarea maxLength={500} value={confirmationNote} onChange={(e) => setConfirmationNote(e.target.value)} placeholder="Add a short note for the security team…"/></label>
+              <div className="decision-action-buttons"><button type="button" className="btn btn-secondary" onClick={() => setShowConfirmation(false)}>Cancel</button><button type="button" className={confirmationChoice === "NOT_INITIATED" ? "btn btn-danger" : "btn btn-primary"} disabled={confirmMutation.isPending} onClick={() => confirmMutation.mutate()}>{confirmMutation.isPending ? "Submitting…" : "Confirm securely"}</button></div>
+            </div>}
+
+            {isAppealEligible(securityStatus) && <div className="decision-detail-section decision-appeal-section">
+              <div className="decision-section-heading"><h3><MessageSquare size={16}/> Appeal management</h3>{hasAppeal && <Status value={(appeals.data?.[0]?.status as string) ?? "SUBMITTED"}/>}</div>
+              {appeals.isLoading ? <small className="muted">Checking appeal history…</small> : appeals.isError ? <small className="decision-muted">Appeal history is temporarily unavailable.</small> : hasAppeal ?
+                <div className="decision-appeal-card"><strong>{String(appeals.data?.[0]?.caseReference ?? "Appeal submitted")}</strong><p>{String(appeals.data?.[0]?.reason ?? "")}</p><small>Submitted {date(appeals.data?.[0]?.createdAt)}</small>{appeals.data?.[0]?.reviewerComment && <p>{String(appeals.data[0].reviewerComment)}</p>}</div> :
+                !showAppeal ? <><p>If you believe this decision needs another review, you can submit one appeal for this decision.</p><button type="button" className="btn btn-secondary" onClick={() => setShowAppeal(true)}>Submit an appeal</button></> :
+                <div className="decision-form-panel"><label>Reason<input maxLength={120} minLength={3} value={appealReason} onChange={(e) => setAppealReason(e.target.value)} placeholder="Briefly explain why you are appealing"/></label><label>Details (optional)<textarea maxLength={2000} value={appealDescription} onChange={(e) => setAppealDescription(e.target.value)} placeholder="Provide relevant information for the review team…"/></label><div className="decision-action-buttons"><button className="btn btn-secondary" type="button" onClick={() => setShowAppeal(false)}>Cancel</button><button className="btn btn-primary" type="button" disabled={appealMutation.isPending || appealReason.trim().length < 3} onClick={() => appealMutation.mutate()}>{appealMutation.isPending ? "Submitting…" : "Submit appeal"}</button></div></div>}
+            </div>}
+            {appeals.data?.length && !isAppealEligible(securityStatus) ? <div className="decision-detail-section"><h3>Appeal history</h3>{appeals.data.map((appeal, index) => <div className="decision-appeal-card" key={`${appeal.caseReference}-${index}`}><strong>{String(appeal.caseReference ?? "Appeal")}</strong><Status value={String(appeal.status ?? "SUBMITTED")}/><p>{String(appeal.reason ?? "")}</p><small>{date(appeal.createdAt)}</small></div>)}</div> : null}
+          </>}
+      </aside>
+    </div>
+  </section>;
 }
 
 export function FxRequestDetailsPage() {
