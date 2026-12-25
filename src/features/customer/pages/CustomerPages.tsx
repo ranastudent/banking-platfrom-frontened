@@ -107,6 +107,16 @@ function MoneyMovementPage({mode}:{mode:"deposit"|"withdrawal"}) {
  const [amount,setAmount]=useState("");
  const [currency,setCurrency]=useState("BDT");
  const [idem,setIdem]=useState("");
+ const [otp,setOtp]=useState("");
+ const [otpSent,setOtpSent]=useState(false);
+ const [cooldown,setCooldown]=useState(0);
+ useEffect(()=>{
+   if(cooldown<=0)return;
+   const timer=window.setTimeout(()=>setCooldown(s=>s-1),1000);
+   return()=>window.clearTimeout(timer);
+ },[cooldown]);
+ // An OTP and an Idempotency-Key belong to one exact account, amount and currency.
+ const resetRequest=()=>{setIdem("");setOtp("");setOtpSent(false);};
  const selected=accounts.data?.find(a=>a.id===accountId);
  const selectedBalance=selected?.balances?.find(b=>b.currencyCode===currency);
  const defaultPrecision:Record<string,number>={BDT:2,USD:2,EUR:2,GBP:2,JPY:0};
@@ -134,12 +144,13 @@ function MoneyMovementPage({mode}:{mode:"deposit"|"withdrawal"}) {
    mutationFn:async()=>{
      const key=idem||crypto.randomUUID();
      setIdem(key);
-     return unwrap(await api.post(`/accounts/${accountId}/${mode==="deposit"?"deposits":"withdrawals"}`,{amount,currency:currency.toUpperCase()},{headers:{"Idempotency-Key":key}}));
+     const body={amount,currency:currency.toUpperCase(),...(mode==="withdrawal"?{otp}:{})};
+     return unwrap(await api.post(`/accounts/${accountId}/${mode==="deposit"?"deposits":"withdrawals"}`,body,{headers:{"Idempotency-Key":key}}));
    },
    onSuccess:async()=>{
      toast.success(`${mode==="deposit"?"Deposit":"Withdrawal"} request submitted.`);
      setAmount("");
-     setIdem("");
+     resetRequest();
      await Promise.all([
        qc.invalidateQueries({queryKey:["customer","accounts"]}),
        qc.invalidateQueries({queryKey:["customer","transactions"]}),
@@ -147,6 +158,17 @@ function MoneyMovementPage({mode}:{mode:"deposit"|"withdrawal"}) {
    },
    onError:e=>toast.error(errorMessage(e)),
  });
+ const otpMutation=useMutation({
+   mutationFn:async()=>unwrap(await api.post(`/accounts/${accountId}/withdrawals/otp/request`,{amount,currency:currency.toUpperCase()})),
+   onSuccess:()=>{
+     setOtp("");
+     setOtpSent(true);
+     setCooldown(60);
+     toast.success("OTP sent to your registered email. It expires in 5 minutes.");
+   },
+   onError:e=>toast.error(errorMessage(e)),
+ });
+ const otpReady=mode!=="withdrawal"||/^\d{6}$/.test(otp);
  const canSubmit=Boolean(accountId&&amountIsPositive&&
    (mode!=="withdrawal"||(!withdrawalValidationMessage&&amountHasValidPrecision)));
  return <section className="portal-content p6-content">
@@ -155,7 +177,7 @@ function MoneyMovementPage({mode}:{mode:"deposit"|"withdrawal"}) {
      <article className="portal-card p6-panel">
        <form className="p6-form" onSubmit={e=>{
          e.preventDefault();
-         if(!accountId||!amountIsPositive||(mode==="withdrawal"&&(!canSubmit||withdrawalValidationMessage)))return;
+         if(!accountId||!amountIsPositive||(mode==="withdrawal"&&(!canSubmit||!otpReady||withdrawalValidationMessage)))return;
          mutation.mutate();
        }}>
          <label>Account
@@ -163,7 +185,7 @@ function MoneyMovementPage({mode}:{mode:"deposit"|"withdrawal"}) {
              const next=accounts.data?.find(a=>a.id===e.target.value);
              setAccountId(e.target.value);
              setCurrency(next?.balances?.[0]?.currencyCode??"BDT");
-             setIdem("");
+             resetRequest();
            }}>
              <option value="">Select an account</option>
              {(accounts.data??[]).map(a=><option key={a.id} value={a.id}>{a.accountNumber} · {a.accountType} · {a.status}</option>)}
@@ -172,11 +194,11 @@ function MoneyMovementPage({mode}:{mode:"deposit"|"withdrawal"}) {
          {accounts.isLoading&&<small>Loading accounts…</small>}
          {accounts.isError&&<State kind="error" message={errorMessage(accounts.error)} retry={()=>void accounts.refetch()}/>}
          <label>Amount
-           <input required inputMode="decimal" pattern="^\d+(\.\d{1,8})?$" min={precision===0?"1":String(Math.pow(10,-precision))} step={precision===0?"1":String(Math.pow(10,-precision))} placeholder="0.00" value={amount} onChange={e=>{setAmount(e.target.value);setIdem("");}}/>
+           <input required inputMode="decimal" pattern="^\d+(\.\d{1,8})?$" min={precision===0?"1":String(Math.pow(10,-precision))} step={precision===0?"1":String(Math.pow(10,-precision))} placeholder="0.00" value={amount} onChange={e=>{setAmount(e.target.value);resetRequest();}}/>
            <small>{mode==="withdrawal"?`Enter a positive amount with up to ${precision} decimal place${precision===1?"":"s"}.`:"Positive decimal, up to 8 decimal places."}</small>
          </label>
          <label>Currency
-           <select required value={currency} onChange={e=>{setCurrency(e.target.value);setIdem("");}}>
+           <select required value={currency} onChange={e=>{setCurrency(e.target.value);resetRequest();}}>
              {(selected?.balances??[]).map(b=><option key={b.currencyCode} value={b.currencyCode}>{b.currencyCode}</option>)}
            </select>
            <small>Choose a currency balance available on this account.</small>
@@ -188,7 +210,16 @@ function MoneyMovementPage({mode}:{mode:"deposit"|"withdrawal"}) {
          </div>}
          {mode==="withdrawal"&&withdrawalValidationMessage&&<p className="p6-error-text" role="alert">{withdrawalValidationMessage}</p>}
          <div className="p6-info-box"><ShieldCheck size={16}/> This portfolio app uses test data only. Verify the selected account and amount before submitting.</div>
-         <button className="btn btn-primary" disabled={mutation.isPending||!canSubmit}>
+         {mode==="withdrawal"&&<>
+           <button type="button" className="btn btn-secondary" disabled={!canSubmit||otpMutation.isPending||mutation.isPending||cooldown>0} onClick={()=>otpMutation.mutate()}>
+             {otpMutation.isPending?"Sending OTP…":cooldown>0?`Resend OTP in ${cooldown}s`:otpSent?"Resend OTP":"Send OTP to my email"}
+           </button>
+           {otpSent&&<label>OTP
+             <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6-digit code" value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,""))}/>
+             <small>Enter the 6-digit code from your email.</small>
+           </label>}
+         </>}
+         <button className="btn btn-primary" disabled={mutation.isPending||!canSubmit||!otpReady}>
            {mutation.isPending?"Processing…":mode==="deposit"?"Submit deposit":"Submit withdrawal"}
          </button>
          {mutation.isError&&<p className="p6-error-text" role="alert">{errorMessage(mutation.error)}{idem&&" You may retry this exact request with the same idempotency key."}</p>}
@@ -204,6 +235,7 @@ function MoneyMovementPage({mode}:{mode:"deposit"|"withdrawal"}) {
        <ol className="p6-steps">
          <li>Choose one of your accounts.</li>
          <li>Enter a positive amount and the account currency.</li>
+         {mode==="withdrawal"&&<li>Request an OTP and enter the code sent to your email.</li>}
          <li>Submit once and review the transaction reference.</li>
          {mode==="withdrawal"
            ? <li>The amount moves from available balance to locked balance while admin review is pending.</li>

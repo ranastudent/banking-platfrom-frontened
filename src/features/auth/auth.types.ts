@@ -10,4 +10,4 @@ export type AuthTokens = { accessToken: string; refreshToken: string };
 export type AuthResult = { user: AuthUser } & AuthTokens;
 export type RegisterPayload = { name: string; email: string; password: string; phone?: string };
 export type LoginPayload = { email: string; password: string };
-export type VerifyEmailPayload = { email: string; otp: string };
+export type VerifyEmailPayload = { email: string; otp: string; password: string };

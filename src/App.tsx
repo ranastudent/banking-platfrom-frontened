@@ -16,6 +16,7 @@ import { AccountListPage } from "./features/customer/accounts/pages/AccountListP
 import { AccountDetailsPage } from "./features/customer/accounts/pages/AccountDetailsPage";
 import { CustomerDepositPage } from "./features/customer/deposits/CustomerDepositPage";
 import { AdminDepositsPage } from "./features/admin/pages/AdminDepositsPage";
+import { AdminWithdrawalsPage } from "./features/admin/pages/AdminWithdrawalsPage";
 import {
   SupportDashboardPage, SupportCustomerSearchPage, SupportCustomerAccountsPage,
   SupportCustomerTransactionsPage, SupportBeneficiaryAssistancePage, SupportOperationsPage,
@@ -86,6 +87,7 @@ function App() {
                   <Route path="accounts" element={<AdminAccountsPage/>}/><Route path="accounts/:accountId" element={<AdminAccountDetailsPage/>}/>
                   <Route path="transactions" element={<AdminTransactionsPage/>}/><Route path="transactions/:transactionId" element={<AdminTransactionDetailsPage/>}/>
                   <Route path="deposits" element={<AdminDepositsPage/>}/><Route path="deposits/:depositId" element={<AdminDepositsPage/>}/>
+                  <Route path="withdrawals" element={<AdminWithdrawalsPage/>}/>
                   <Route path="currencies" element={<AdminCurrenciesPage/>}/>
                   <Route path="exchange-rates" element={<AdminExchangeRatesPage/>}/>
                   <Route path="reserves" element={<AdminReservesPage/>}/>
