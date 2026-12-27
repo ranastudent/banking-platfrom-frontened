@@ -17,6 +17,8 @@ import { normalizeApiError } from "../../../lib/api/apiError";
 import { roleHome } from "../../../app/router/RoleRoutes";
 import { authApi } from "../../auth/authApi";
 import { Dialog } from "../../../components/ui/Dialog";
+import { DemoAccounts } from "../../demo/DemoAccounts";
+import { demoEmailStore } from "../../demo/demoApi";
 
 type ResetStep = "email" | "otp" | "password";
 
@@ -59,7 +61,11 @@ export function LoginPage() {
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    await signIn(email, password);
+  }
 
+  /** A demo button passes its own details; the form passes what was typed. */
+  async function signIn(loginEmail: string, loginPassword: string) {
     if (busy) return;
 
     setBusy(true);
@@ -69,14 +75,15 @@ export function LoginPage() {
       if (challenge) {
         user = await verifyLoginOtp(challenge.challengeId, loginOtp);
       } else {
+        demoEmailStore.set(loginEmail.trim().toLowerCase());
         const result = await login({
-          email: email.trim(),
-          password,
+          email: loginEmail.trim(),
+          password: loginPassword,
         });
         if ("otpRequired" in result) {
           setChallenge({ challengeId: String(result.challengeId), email: String(result.email) });
           setLoginOtp("");
-          toast.success("A sign-in code was sent to your email");
+          toast.success("A sign-in code was sent");
           return;
         }
         user = result;
@@ -433,6 +440,16 @@ export function LoginPage() {
             </>
           )}
         </form>
+        {!challenge && (
+          <DemoAccounts
+            busy={busy}
+            onSelect={(demoEmail, demoPassword) => {
+              setEmail(demoEmail);
+              setPassword(demoPassword);
+              void signIn(demoEmail, demoPassword);
+            }}
+          />
+        )}
       </AuthShell>
 
       {/* FORGOT PASSWORD DIALOG */}

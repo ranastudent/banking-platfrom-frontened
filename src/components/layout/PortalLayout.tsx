@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import {
   Activity, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Bell, Building2, ChevronDown, CircleHelp, ClipboardList,
-   FileClock, FileText, Gauge, Globe2,  Home, Landmark, LogOut,
+   FileClock, FileText, Gauge, Globe2, Landmark, LogOut,
   Menu, Moon, Search, Settings, Shield, ShieldAlert, Sun, Users, Wallet, X, UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -78,7 +78,6 @@ export function PortalLayout({ role }: { role: PortalRole }) {
         {items.map(([label,path,Icon])=> <NavLink key={path} to={path} end={path.endsWith("dashboard") || path.endsWith("/fraud")} onClick={()=>setMobileOpen(false)} className={({isActive})=>`portal-nav-link${isActive?" active":""}`}><Icon size={17}/><span>{label}</span></NavLink>)}
       </nav>
       <div className="portal-sidebar-bottom">
-        {role!=="CUSTOMER" && role!=="RISK_ANALYST" && <NavLink to="/customer/dashboard" className="portal-nav-link"><Home size={17}/><span>Back to App</span></NavLink>}
         <button className="portal-logout" onClick={()=>void handleLogout()} disabled={loggingOut}><LogOut size={17}/>{loggingOut?"Signing out…":"Log Out"}</button>
       </div>
     </aside>

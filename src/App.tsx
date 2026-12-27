@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ThemeProvider } from "./app/providers/ThemeProvider";
 import { AuthProvider, useAuth } from "./app/providers/AuthProvider";
 import { Toaster } from "sonner";
+import { DemoBar } from "./features/demo/DemoBar";
 import { PublicLayout } from "./features/public/components/PublicLayout";
 import { AboutPage } from "./features/public/pages/AboutPage";
 import { LoginPage } from "./features/public/pages/LoginPage";
@@ -70,6 +71,7 @@ function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
+        <DemoBar />
         <BrowserRouter>
           <Routes>
             <Route element={<PublicLayout />}>

@@ -2,6 +2,33 @@
 
 React 19 + TypeScript + Vite client for the Banking & Financial Management Platform.
 
+## Try the demo
+
+On the sign-in page, click a role under **Explore the demo**, or type an email and the password below.
+
+**Password for every demo account:** `Demo-Visitor-2026`
+
+| Role | Email | What to look at |
+|---|---|---|
+| Customer | `ayesha@demo.example` | Accounts, transfers, withdrawals, currency exchange |
+| Customer | `tanvir@demo.example` | Second customer, to send money between |
+| Customer | `nusrat@demo.example` | Third customer |
+| Admin | `admin1@demo.example` | Approvals, users, currencies, exchange rates |
+| Admin | `admin2@demo.example` | Second approver for two-person approvals |
+| Super Admin | `superadmin@demo.example` | Highest approval level, staff overview |
+| Risk Analyst | `analyst1@demo.example` | Fraud alerts, cases, held transfers |
+| Risk Analyst | `analyst2@demo.example` | Second analyst |
+| Support | `support1@demo.example` | Customer assistance |
+| Support | `support2@demo.example` | Second support agent |
+| Auditor | `auditor1@demo.example` | Read-only records and audit log |
+| Auditor | `auditor2@demo.example` | Second auditor |
+
+Staff sign-in and money movements ask for a 6-digit code. For demo accounts it is not emailed: open **Demo inbox** at the bottom right and copy it from there.
+
+Something to try: send money between two customers, then sign in as a Risk Analyst or Admin and review the held transfers.
+
+These are public demo accounts with no real money. Please do not enter real personal information.
+
 ## Requirements
 - Node.js 22+
 - npm 10+
