@@ -1,14 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { authApi } from "../../features/auth/authApi";
-import type { AuthUser, LoginPayload, RegisterPayload, VerifyEmailPayload } from "../../features/auth/auth.types";
+import type { AuthUser, LoginPayload, RegisterPayload, StaffOtpChallenge, VerifyEmailPayload } from "../../features/auth/auth.types";
 import { tokenStorage } from "../../lib/api/tokenStorage";
 
 type AuthContextValue = {
   user: AuthUser | null;
   isAuthenticated: boolean;
   isInitializing: boolean;
-  login: (payload: LoginPayload) => Promise<AuthUser>;
+  login: (payload: LoginPayload) => Promise<AuthUser | StaffOtpChallenge>;
+  verifyLoginOtp: (challengeId: string, otp: string) => Promise<AuthUser>;
   register: (payload: RegisterPayload) => Promise<unknown>;
   verifyEmail: (payload: VerifyEmailPayload) => Promise<unknown>;
   logout: () => Promise<void>;
@@ -52,6 +53,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (payload: LoginPayload) => {
     const result = await authApi.login(payload);
+    if ("otpRequired" in result) return result;
+    setUser(result.user);
+    return result.user;
+  }, []);
+  const verifyLoginOtp = useCallback(async (challengeId: string, otp: string) => {
+    const result = await authApi.verifyLoginOtp(challengeId, otp);
     setUser(result.user);
     return result.user;
   }, []);
@@ -66,8 +73,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(() => ({
-    user, isAuthenticated: Boolean(user), isInitializing, login, register, verifyEmail, logout, refreshUser,
-  }), [user, isInitializing, login, register, verifyEmail, logout, refreshUser]);
+    user, isAuthenticated: Boolean(user), isInitializing, login, verifyLoginOtp, register, verifyEmail, logout, refreshUser,
+  }), [user, isInitializing, login, verifyLoginOtp, register, verifyEmail, logout, refreshUser]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

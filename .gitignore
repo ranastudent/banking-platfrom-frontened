@@ -9,3 +9,4 @@ test-results/
 !.env.e2e.example
 *.tsbuildinfo
 .DS_Store
+Claude outputs

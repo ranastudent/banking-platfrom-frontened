@@ -21,7 +21,7 @@ import { Dialog } from "../../../components/ui/Dialog";
 type ResetStep = "email" | "otp" | "password";
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { login, verifyLoginOtp } = useAuth();
   const navigate = useNavigate();
 
   // Login state
@@ -30,6 +30,10 @@ export function LoginPage() {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [remember, setRemember] = useState(false);
+
+  // Second step for staff accounts
+  const [challenge, setChallenge] = useState<{ challengeId: string; email: string } | null>(null);
+  const [loginOtp, setLoginOtp] = useState("");
 
   // Password reset state
   const [resetOpen, setResetOpen] = useState(false);
@@ -61,10 +65,22 @@ export function LoginPage() {
     setBusy(true);
 
     try {
-      const user = await login({
-        email: email.trim(),
-        password,
-      });
+      let user;
+      if (challenge) {
+        user = await verifyLoginOtp(challenge.challengeId, loginOtp);
+      } else {
+        const result = await login({
+          email: email.trim(),
+          password,
+        });
+        if ("otpRequired" in result) {
+          setChallenge({ challengeId: String(result.challengeId), email: String(result.email) });
+          setLoginOtp("");
+          toast.success("A sign-in code was sent to your email");
+          return;
+        }
+        user = result;
+      }
 
       toast.success("Login successful");
 
@@ -296,6 +312,41 @@ export function LoginPage() {
         variant="login"
       >
         <form className="auth-form" onSubmit={submit}>
+          {challenge ? (
+            <>
+              <p role="status">Enter the 6-digit code sent to {challenge.email}. It expires in 5 minutes.</p>
+              <label>
+                Sign-in code
+                <div className="auth-input-wrap">
+                  <ShieldCheck />
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    required
+                    autoFocus
+                    value={loginOtp}
+                    onChange={(e) => setLoginOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    placeholder="Enter 6-digit code"
+                  />
+                </div>
+              </label>
+              <button className="auth-submit" disabled={busy || loginOtp.length !== 6}>
+                {busy ? "Checking..." : <>Verify and log in <ArrowRight /></>}
+              </button>
+              <button
+                type="button"
+                className="link-button"
+                disabled={busy}
+                onClick={() => { setChallenge(null); setLoginOtp(""); setPassword(""); }}
+              >
+                Back to login (to get a new code, sign in again)
+              </button>
+            </>
+          ) : (
+            <>
           <label>
             Email Address
 
@@ -379,6 +430,8 @@ export function LoginPage() {
           <Link className="auth-secondary-submit" to="/register">
             Create an Account
           </Link>
+            </>
+          )}
         </form>
       </AuthShell>
 

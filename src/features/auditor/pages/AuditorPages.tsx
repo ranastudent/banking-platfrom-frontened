@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api } from "../../../lib/api/apiClient";
+import { TrendCharts } from "../../oversight/TrendCharts";
 import {
   AlertCircle, ArrowDownUp, ArrowRight, BadgeCheck, ChevronLeft, ChevronRight,
   CircleDollarSign, ClipboardList, Filter, RefreshCw, Search, ShieldCheck, Wallet, X,
@@ -90,6 +91,19 @@ function FilterForm({ children, onSubmit, onReset }: { children: ReactNode; onSu
   return <form className="aud-filters" onSubmit={onSubmit}>{children}<div className="aud-filter-actions"><button className="aud-button primary" type="submit"><Filter size={15}/> Apply filters</button><button className="aud-button secondary" type="button" onClick={onReset}>Reset</button></div></form>;
 }
 function Field({ label, children }: { label: string; children: ReactNode }) { return <label className="aud-field"><span>{label}</span>{children}</label>; }
+const labelOf = (key: string) => key.replace(/([A-Z])/g, " $1").replaceAll("_", " ");
+/** Shows nested records (user, metadata, balances…) as labelled lines instead of JSON. */
+function Value({ name, value }: { name: string; value: any }): ReactNode {
+  if (value === null || value === undefined || value === "") return "—";
+  if (/At$|Date$/.test(name)) return date(value);
+  if (typeof value !== "object") return text(value);
+  const entries = Object.entries(value).filter(([key, item]) => !["passwordHash", "refreshTokens"].includes(key) && item !== undefined);
+  if (!entries.length) return "—";
+  return <span style={{ display: "grid", gap: 6 }}>{entries.map(([key, item], index) =>
+    <span key={key} style={{ display: "block", paddingLeft: 8, borderLeft: "2px solid var(--color-border)" }}>
+      <span style={{ opacity: 0.65, textTransform: "capitalize" }}>{Array.isArray(value) ? index + 1 : labelOf(key)}: </span><Value name={key} value={item}/>
+    </span>)}</span>;
+}
 function DetailDrawer({ title, record, loading, error, onClose }: { title: string; record?: Row; loading: boolean; error?: any; onClose: () => void }) {
   return <div className="aud-drawer-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <aside className="aud-drawer" role="dialog" aria-modal="true" aria-label={title}>
@@ -97,7 +111,7 @@ function DetailDrawer({ title, record, loading, error, onClose }: { title: strin
       {loading ? <State kind="loading"/> : error ? <State kind="error" message={errorMessage(error)}/> : record ? <div className="aud-detail-grid">
         {Object.entries(record).filter(([key, value]) => !["__v", "passwordHash", "refreshTokens"].includes(key) && value !== undefined).map(([key, value]) =>
           <div className="aud-detail-item" key={key}><small>{key.replace(/([A-Z])/g, " $1").replaceAll("_", " ")}</small>
-            <strong>{/At$|Date$/.test(key) ? date(value) : typeof value === "object" ? <pre>{JSON.stringify(value, null, 2)}</pre> : text(value)}</strong></div>)}
+            <strong><Value name={key} value={value}/></strong></div>)}
       </div> : <State kind="empty"/>}
     </aside>
   </div>;
@@ -150,6 +164,7 @@ export function AuditorDashboardPage() {
     </div>
     {loading && <State kind="loading" message="Auditor overview data is loading…"/>}
     {error && <State kind="error" message={errorMessage(error)} retry={() => { void logs.refetch(); void txns.refetch(); void approvals.refetch(); void fx.refetch(); }}/>}
+    <TrendCharts/>
     <div className="aud-dashboard-grid">
       <Panel title="Recent audit activity" subtitle="Latest records returned by the audit-log endpoint" action={<Link className="aud-text-link" to="/auditor/audit-logs">View all <ArrowRight size={14}/></Link>}>
         <Table rows={recentLogs.slice(0, 5)} columns={[
@@ -182,34 +197,6 @@ export function AuditorDashboardPage() {
         ]}/>
       </Panel>
     </div>
-  </section>;
-}
-
-export function AuditorAuditLogsPage() {
-  const [page, setPage] = useState(1);
-  const f = useAppliedFilters({ action: "", entityType: "", userId: "" });
-  const params = useMemo(() => paramsFrom(f.filters, page), [f.filters, page]);
-  const query = useAuditorList("audit-logs", "/auditor/audit-logs", params, true, ["auditLogs"]);
-  const [selected, setSelected] = useState("");
-  const detail = useAuditorRecord("audit-log-detail", `/auditor/audit-logs/${selected}`, !!selected);
-  return <section className="portal-content aud-content">
-    <Heading title="Audit Logs" subtitle="Inspect immutable audit records, actors, entity references and request metadata."/>
-    <Panel title="Audit log register" subtitle="Filter by exact action, entity type or user UUID.">
-      <FilterForm onSubmit={e => { f.apply(e); setPage(1); }} onReset={() => { f.reset(); setPage(1); }}>
-        <Field label="Action"><input value={f.draft.action} onChange={e => f.update("action", e.target.value)} placeholder="e.g. USER_LOGIN"/></Field>
-        <Field label="Entity type"><input value={f.draft.entityType} onChange={e => f.update("entityType", e.target.value)} placeholder="e.g. TRANSACTION"/></Field>
-        <Field label="User ID (UUID)"><input value={f.draft.userId} onChange={e => f.update("userId", e.target.value)} placeholder="User UUID"/></Field>
-      </FilterForm>
-      {query.isLoading ? <State kind="loading"/> : query.error ? <State kind="error" message={errorMessage(query.error)} retry={() => void query.refetch()}/> :
-        <Table rows={query.data?.rows ?? []} onOpen={r => setSelected(String(r.id))} columns={[
-          { key: "createdAt", label: "Timestamp", render: r => date(r.createdAt) },
-          { key: "action", label: "Action" }, { key: "entityType", label: "Entity" },
-          { key: "entityId", label: "Entity ID" }, { key: "user", label: "Actor", render: r => <><strong>{text(r.user?.name)}</strong><small className="aud-subline">{text(r.user?.email)}</small></> },
-          { key: "success", label: "Result", render: r => <Badge value={r.success ? "SUCCESS" : "FAILED"}/> },
-        ]}/>}
-      <Pager pagination={query.data?.pagination} page={page} setPage={setPage}/>
-    </Panel>
-    {selected && <DetailDrawer title="Audit log detail" record={detail.data?.auditLog ?? detail.data} loading={detail.isLoading} error={detail.error} onClose={() => setSelected("")}/>}
   </section>;
 }
 

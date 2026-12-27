@@ -1,18 +1,26 @@
 import { api } from "../../lib/api/apiClient";
 import { unwrapApiData } from "../../lib/api/apiTypes";
 import { tokenStorage } from "../../lib/api/tokenStorage";
-import type { AuthResult, AuthUser, LoginPayload, RegisterPayload, VerifyEmailPayload } from "./auth.types";
+import type { AuthResult, AuthUser, LoginPayload, RegisterPayload, StaffOtpChallenge, VerifyEmailPayload } from "./auth.types";
 
 const unwrap = <T = unknown>(response: unknown): T => unwrapApiData<T>(response);
 
+const startSession = (result: AuthResult): AuthResult => {
+  if (!result.accessToken || !result.refreshToken || !result.user) {
+    throw new Error("Login response is missing user or token data.");
+  }
+  tokenStorage.setTokens(result.accessToken, result.refreshToken);
+  return result;
+};
+
 export const authApi = {
-  async login(payload: LoginPayload): Promise<AuthResult> {
-    const result = unwrap<AuthResult>(await api.post("/auth/login", payload));
-    if (!result.accessToken || !result.refreshToken || !result.user) {
-      throw new Error("Login response is missing user or token data.");
-    }
-    tokenStorage.setTokens(result.accessToken, result.refreshToken);
-    return result;
+  /** Staff get a challenge instead of a session and must send the emailed code. */
+  async login(payload: LoginPayload): Promise<AuthResult | StaffOtpChallenge> {
+    const result = unwrap<AuthResult | StaffOtpChallenge>(await api.post("/auth/login", payload));
+    return "otpRequired" in result ? result : startSession(result);
+  },
+  async verifyLoginOtp(challengeId: string, otp: string): Promise<AuthResult> {
+    return startSession(unwrap<AuthResult>(await api.post("/auth/login/verify-otp", { challengeId, otp })));
   },
   async register(payload: RegisterPayload) {
     return unwrap(await api.post("/auth/register", payload));

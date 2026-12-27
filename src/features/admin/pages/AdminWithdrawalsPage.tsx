@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { api } from "../../../lib/api/apiClient";
 import { unwrapApiData } from "../../../lib/api/apiTypes";
 import { normalizeApiError } from "../../../lib/api/apiError";
+import { useAuth } from "../../../app/providers/AuthProvider";
 
 type Queue = "PENDING" | "PROCESSING";
 type Action = "approve" | "reject" | "complete" | "fail";
@@ -16,6 +17,7 @@ type Withdrawal = {
   createdAt: string;
   expiresAt?: string | null;
   metadata?: { payoutStatus?: string } | null;
+  canDecide?: boolean;
   sourceAccount?: { accountNumber: string; user?: { name?: string; email?: string } } | null;
 };
 type WithdrawalList = {
@@ -35,6 +37,8 @@ const dateText = (value?: string | null) => (value ? new Date(value).toLocaleStr
 
 export function AdminWithdrawalsPage() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const readOnly = String(user?.role).toUpperCase() === "AUDITOR";
   const [queue, setQueue] = useState<Queue>("PENDING");
   const [page, setPage] = useState(1);
   const [target, setTarget] = useState<{ row: Withdrawal; action: Action } | null>(null);
@@ -70,7 +74,7 @@ export function AdminWithdrawalsPage() {
         <div>
           <p className="eyebrow">ADMINISTRATION</p>
           <h1>Withdrawals</h1>
-          <p className="muted">Approve requests first, then record whether the payout succeeded. Funds stay locked until then.</p>
+          <p className="muted">{readOnly ? "Withdrawals waiting for approval or payout (view only)." : "Approve requests first, then record whether the payout succeeded. Funds stay locked until then."}</p>
         </div>
       </div>
 
@@ -116,7 +120,11 @@ export function AdminWithdrawalsPage() {
                     <td>{row.amount} {row.currencyCode}</td>
                     <td>{dateText(row.createdAt)}{queue === "PENDING" && row.expiresAt && <><br /><small>Expires {dateText(row.expiresAt)}</small></>}</td>
                     <td>
-                      {queue === "PENDING" ? (
+                      {readOnly ? (
+                        <small>View only</small>
+                      ) : queue === "PENDING" && row.canDecide === false ? (
+                        <small>Super Admin only (large amount)</small>
+                      ) : queue === "PENDING" ? (
                         <>
                           <button className="btn btn-primary btn-sm" onClick={() => open(row, "approve")}>Approve</button>{" "}
                           <button className="btn btn-secondary btn-sm" onClick={() => open(row, "reject")}>Reject</button>

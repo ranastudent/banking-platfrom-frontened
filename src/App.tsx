@@ -17,6 +17,17 @@ import { AccountDetailsPage } from "./features/customer/accounts/pages/AccountDe
 import { CustomerDepositPage } from "./features/customer/deposits/CustomerDepositPage";
 import { AdminDepositsPage } from "./features/admin/pages/AdminDepositsPage";
 import { AdminWithdrawalsPage } from "./features/admin/pages/AdminWithdrawalsPage";
+import { AdminReservesPage } from "./features/admin/pages/AdminReservesPage";
+import { AdminFxApprovalsPage } from "./features/admin/pages/AdminFxApprovalsPage";
+import { RiskReviewsPage } from "./features/risk/RiskReviewsPage";
+import { FraudAlertsPage } from "./features/risk/FraudAlertsPage";
+import { FraudCasesPage } from "./features/risk/FraudCasesPage";
+import { AccountFreezesPage } from "./features/risk/AccountFreezesPage";
+import { MonitoringEventsPage } from "./features/monitoring/MonitoringEventsPage";
+import { AnalystDashboardPage } from "./features/analyst/AnalystDashboardPage";
+import { CurrencyExchangePage } from "./features/customer/fx/CurrencyExchangePage";
+import { AdminExchangeRatesPage } from "./features/admin/pages/AdminExchangeRatesPage";
+import { AdminTransferApprovalsPage } from "./features/admin/pages/AdminTransferApprovalsPage";
 import {
   SupportDashboardPage, SupportCustomerSearchPage, SupportCustomerAccountsPage,
   SupportCustomerTransactionsPage, SupportBeneficiaryAssistancePage, SupportOperationsPage,
@@ -24,13 +35,17 @@ import {
 } from "./features/support/pages/SupportPages";
 import {
   AdminDashboardPage, AdminUsersPage, AdminUserDetailsPage, AdminAccountsPage, AdminAccountDetailsPage,
-  AdminTransactionsPage, AdminTransactionDetailsPage, AdminAuditLogsPage, AdminCurrenciesPage,
-  AdminExchangeRatesPage, AdminReservesPage, AdminFxApprovalsPage, AdminRiskReviewsPage,
-  FraudDashboardPage, FraudAlertsPage, FraudCasesPage, FraudModelsPage, MonitoringPage,
+  AdminTransactionsPage, AdminTransactionDetailsPage, AdminCurrenciesPage,
+  FraudModelsPage,
 } from "./features/admin/pages/AdminPages";
+import { FraudDashboardPage } from "./features/risk/FraudDashboardPage";
+import { StaffPage } from "./features/oversight/StaffPage";
+import { ChangeRequestsPage } from "./features/oversight/ChangeRequestsPage";
+import { AppealsPage } from "./features/oversight/AppealsPage";
+import { IncidentsPage } from "./features/oversight/IncidentsPage";
+import { AuditLogPage } from "./features/oversight/AuditLogPage";
 import {
   AuditorDashboardPage,
-  AuditorAuditLogsPage,
   AuditorTransactionsPage,
   AuditorAccountActivityPage,
   AuditorApprovalsPage,
@@ -73,7 +88,7 @@ function App() {
                   <Route path="dashboard" element={<CustomerDashboardPage/>}/>
                   <Route path="accounts" element={<AccountListPage/>}/><Route path="accounts/:accountId" element={<AccountDetailsPage/>}/>
                   <Route path="transactions" element={<TransactionsPage/>}/><Route path="transactions/:transactionId" element={<TransactionDetailsPage/>}/>
-                  <Route path="transfer" element={<TransferPage/>}/><Route path="deposit" element={<CustomerDepositPage/>}/><Route path="deposits/:depositId" element={<CustomerDepositPage/>}/><Route path="withdrawal" element={<WithdrawalPage/>}/>
+                  <Route path="transfer" element={<TransferPage/>}/><Route path="deposit" element={<CustomerDepositPage/>}/><Route path="deposits/:depositId" element={<CustomerDepositPage/>}/><Route path="withdrawal" element={<WithdrawalPage/>}/><Route path="exchange" element={<CurrencyExchangePage/>}/>
                   <Route path="beneficiaries" element={<BeneficiariesPage/>}/>
                   <Route path="notifications" element={<NotificationsPage/>}/>
                   <Route path="profile" element={<ProfilePage/>}/><Route path="decision-explanations" element={<DecisionExplanationsPage/>}/><Route path="fx-requests/:requestId" element={<FxRequestDetailsPage/>}/>
@@ -81,6 +96,7 @@ function App() {
               </Route>
               <Route path="/admin" element={<RequireRole allowed={["ADMIN"]}/>}>
                 <Route element={<PortalLayout role="ADMIN"/>}>
+                  <Route path="profile" element={<ProfilePage/>}/>
                   <Route index element={<Navigate to="dashboard" replace/>}/>
                   <Route path="dashboard" element={<AdminDashboardPage/>}/>
                   <Route path="users" element={<AdminUsersPage/>}/><Route path="users/:userId" element={<AdminUserDetailsPage/>}/>
@@ -88,18 +104,22 @@ function App() {
                   <Route path="transactions" element={<AdminTransactionsPage/>}/><Route path="transactions/:transactionId" element={<AdminTransactionDetailsPage/>}/>
                   <Route path="deposits" element={<AdminDepositsPage/>}/><Route path="deposits/:depositId" element={<AdminDepositsPage/>}/>
                   <Route path="withdrawals" element={<AdminWithdrawalsPage/>}/>
+                  <Route path="transfer-approvals" element={<AdminTransferApprovalsPage/>}/>
                   <Route path="currencies" element={<AdminCurrenciesPage/>}/>
                   <Route path="exchange-rates" element={<AdminExchangeRatesPage/>}/>
                   <Route path="reserves" element={<AdminReservesPage/>}/>
                   <Route path="fx-approvals" element={<AdminFxApprovalsPage/>}/>
-                  <Route path="risk-reviews" element={<AdminRiskReviewsPage/>}/>
+                  <Route path="risk-reviews" element={<RiskReviewsPage/>}/>
                   <Route path="fraud" element={<FraudDashboardPage/>}/><Route path="fraud/alerts" element={<FraudAlertsPage/>}/><Route path="fraud/cases" element={<FraudCasesPage/>}/><Route path="fraud/models" element={<FraudModelsPage/>}/>
-                  <Route path="monitoring" element={<MonitoringPage/>}/>
-                  <Route path="audit-logs" element={<AdminAuditLogsPage/>}/>
+                  <Route path="monitoring" element={<MonitoringEventsPage/>}/><Route path="account-freezes" element={<AccountFreezesPage/>}/>
+                  <Route path="audit-logs" element={<AuditLogPage/>}/>
+                  <Route path="staff" element={<StaffPage/>}/><Route path="change-requests" element={<ChangeRequestsPage/>}/>
+                  <Route path="appeals" element={<AppealsPage/>}/><Route path="incidents" element={<IncidentsPage/>}/>
                 </Route>
               </Route>
               <Route path="/support" element={<RequireRole allowed={["SUPPORT"]}/>}>
                 <Route element={<PortalLayout role="SUPPORT"/>}>
+                  <Route path="profile" element={<ProfilePage/>}/>
                   <Route index element={<Navigate to="dashboard" replace/>}/>
                   <Route path="dashboard" element={<SupportDashboardPage/>}/>
                   <Route path="customers" element={<SupportCustomerSearchPage/>}/>
@@ -108,20 +128,39 @@ function App() {
                   <Route path="beneficiaries" element={<SupportBeneficiaryAssistancePage/>}/>
                   <Route path="tickets" element={page("Support Tickets")}/>
                   <Route path="operations" element={<SupportOperationsPage/>}/>
-                  <Route path="fx-requests" element={page("FX Requests (Read)")}/>
                   <Route path="audit-logs" element={<SupportAuditLogsPage/>}/>
+                </Route>
+              </Route>
+              <Route path="/analyst" element={<RequireRole allowed={["RISK_ANALYST"]}/>}>
+                <Route element={<PortalLayout role="RISK_ANALYST"/>}>
+                  <Route index element={<Navigate to="dashboard" replace/>}/>
+                  <Route path="profile" element={<ProfilePage/>}/>
+                  <Route path="dashboard" element={<AnalystDashboardPage/>}/>
+                  <Route path="risk-reviews" element={<RiskReviewsPage/>}/>
+                  <Route path="fraud" element={<FraudDashboardPage/>}/><Route path="fraud/alerts" element={<FraudAlertsPage/>}/><Route path="fraud/cases" element={<FraudCasesPage/>}/>
+                  <Route path="monitoring" element={<MonitoringEventsPage/>}/><Route path="account-freezes" element={<AccountFreezesPage/>}/>
+                  <Route path="appeals" element={<AppealsPage/>}/><Route path="incidents" element={<IncidentsPage/>}/>
                 </Route>
               </Route>
               <Route path="/auditor" element={<RequireRole allowed={["AUDITOR"]}/>}>
                 <Route element={<PortalLayout role="AUDITOR"/>}>
+                  <Route path="profile" element={<ProfilePage/>}/>
                   <Route index element={<Navigate to="dashboard" replace/>}/>
                   <Route path="dashboard" element={<AuditorDashboardPage/>}/>
-                  <Route path="audit-logs" element={<AuditorAuditLogsPage/>}/>
+                  <Route path="audit-logs" element={<AuditLogPage/>}/>
+                  <Route path="users" element={<AdminUsersPage/>}/><Route path="users/:userId" element={<AdminUserDetailsPage/>}/>
+                  <Route path="deposits" element={<AdminDepositsPage/>}/><Route path="deposits/:depositId" element={<AdminDepositsPage/>}/>
+                  <Route path="withdrawals" element={<AdminWithdrawalsPage/>}/>
+                  <Route path="risk-reviews" element={<RiskReviewsPage/>}/>
+                  <Route path="fraud" element={<FraudDashboardPage/>}/><Route path="fraud/alerts" element={<FraudAlertsPage/>}/><Route path="fraud/cases" element={<FraudCasesPage/>}/>
+                  <Route path="appeals" element={<AppealsPage/>}/><Route path="incidents" element={<IncidentsPage/>}/>
+                  <Route path="change-requests" element={<ChangeRequestsPage/>}/>
                   <Route path="transactions" element={<AuditorTransactionsPage/>}/>
                   <Route path="account-activity" element={<AuditorAccountActivityPage/>}/>
                   <Route path="approvals" element={<AuditorApprovalsPage/>}/>
                   <Route path="fx-requests" element={<AuditorFxRequestsPage/>}/>
                   <Route path="currencies" element={<AuditorCurrencyReservePage/>}/>
+                  <Route path="monitoring" element={<MonitoringEventsPage/>}/><Route path="account-freezes" element={<AccountFreezesPage/>}/>
                   <Route path="reserves" element={<AuditorCurrencyReservePage/>}/>
                 </Route>
               </Route>

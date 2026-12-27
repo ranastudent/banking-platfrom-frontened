@@ -283,6 +283,13 @@ export function TransferPage() {
 
   const selectedSender = accounts.data?.find((account) => account.accountNumber === sender);
   const selectedBalance = selectedSender?.balances?.find((balance) => balance.currencyCode === currency);
+  const limitsQuery = useQuery({
+    queryKey: ["transfer-limits", currency],
+    queryFn: async () => unwrapApiData((await api.get("/transactions/limits", { params: { currency } })).data) as {
+      maximum: string; daily: string; dailyBdt: string; maximumBdt: string;
+    },
+    retry: false,
+  });
   const selectedExternalBeneficiary = beneficiaries.data?.find((item) => item.id === beneficiaryId);
   const externalRecipients = (beneficiaries.data ?? []).filter(
     (item) => item.beneficiaryType === "EXTERNAL" && item.status === "ACTIVE",
@@ -609,7 +616,13 @@ export function TransferPage() {
             {mode === "INTERNAL" && (
               <div className="p6-info-box">
                 <ShieldCheck size={16} />
-                <div><strong>Daily transfer limit: ৳25,000 BDT equivalent</strong><br />
+                <div>{limitsQuery.data ? (
+                    <><strong>Daily transfer limit: {money(limitsQuery.data.daily, currency)}{currency !== "BDT" && ` (৳${Number(limitsQuery.data.dailyBdt).toLocaleString()})`}</strong><br />
+                    One transfer can be at most {money(limitsQuery.data.maximum, currency)}. </>
+                  ) : (
+                    <><strong>Daily transfer limit (BDT equivalent)</strong><br />
+                    {limitsQuery.isError && `${errorMessage(limitsQuery.error)}. `}</>
+                  )}
                   This is a customer-level limit across your accounts. Foreign-currency transfers are converted using the backend’s exchange rate. The backend determines whether this transfer completes immediately or requires admin approval.</div>
               </div>
             )}

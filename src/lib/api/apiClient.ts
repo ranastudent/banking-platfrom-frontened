@@ -31,6 +31,7 @@ const refreshClient = axios.create({
 let refreshPromise: Promise<string> | null = null;
 const AUTH_PATHS = [
   "/auth/login",
+  "/auth/login/verify-otp",
   "/auth/register",
   "/auth/verify-email",
   "/auth/refresh",

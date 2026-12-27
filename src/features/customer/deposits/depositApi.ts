@@ -38,6 +38,21 @@ export interface DepositQuote {
   netAmount: string;
   limits: { minimum: string; maximum: string; daily: string; monthly: string };
 }
+export type DepositActionType = "REVERSE" | "REVIEW_CREDIT" | "REVIEW_REJECT";
+export interface DepositActionRequest {
+  id: string;
+  action: DepositActionType;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  reason: string;
+  createdAt: string;
+  reviewComment?: string | null;
+  requestedBy: { name?: string; email?: string };
+  reviewedBy?: { name?: string; email?: string } | null;
+  ownRequest: boolean;
+  canApprove: boolean;
+  canReject: boolean;
+}
+
 export interface DepositItem {
   id: string;
   provider: DepositProvider;
@@ -61,6 +76,9 @@ export interface DepositItem {
   journalEntries?: Array<Record<string, any>>;
   reconciliationRecords?: Array<Record<string, any>>;
   settlements?: Array<Record<string, any>>;
+  review?: { required: boolean; canCredit: boolean; blockedReason: string | null; notes: string[] };
+  pendingAction?: DepositActionType | null;
+  actionRequests?: DepositActionRequest[];
   [key: string]: unknown;
 }
 export interface DepositPageResponse {
@@ -85,7 +103,7 @@ const unwrap = <T,>(response: unknown) => unwrapApiData<T>(response);
 
 export const depositApi = {
   async methods() { return unwrap<DepositMethodsResponse>(await api.get("/deposits/methods")); },
-  async limits() { return unwrap<DepositLimits>(await api.get("/deposits/limits")); },
+  async limits(currency?: string) { return unwrap<DepositLimits>(await api.get("/deposits/limits", { params: currency ? { currency } : undefined })); },
   async quote(payload: { accountId: string; amount: string; currency: string; provider: string }) {
     return unwrap<DepositQuote>(await api.post("/deposits/quote", payload));
   },
@@ -111,6 +129,12 @@ export const depositApi = {
   async adminDetail(id: string) { return unwrap<DepositItem>(await api.get(`/admin/deposits/${encodeURIComponent(id)}`)); },
   async reconcile(id: string, payload: { settlementReference: string; providerPaymentId: string; amount: string; currency: string; settledAt?: string; notes?: string }) {
     return unwrap<Record<string, any>>(await api.post(`/admin/deposits/${encodeURIComponent(id)}/reconcile`, payload));
+  },
+  async review(id: string, decision: "CREDIT" | "REJECT", reason: string) {
+    return unwrap<Record<string, any>>(await api.post(`/admin/deposits/${encodeURIComponent(id)}/review`, { decision, reason }));
+  },
+  async decideAction(id: string, requestId: string, decision: "APPROVED" | "REJECTED") {
+    return unwrap<Record<string, any>>(await api.post(`/admin/deposits/${encodeURIComponent(id)}/action-requests/${encodeURIComponent(requestId)}/decision`, { decision }));
   },
   async reverse(id: string, reason: string) {
     return unwrap<Record<string, any>>(await api.post(`/admin/deposits/${encodeURIComponent(id)}/reverse`, { reason }));

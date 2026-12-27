@@ -8,6 +8,7 @@ export function roleHome(role: UserRole) {
     case "ADMIN": return "/admin/dashboard";
     case "SUPPORT": return "/support/dashboard";
     case "AUDITOR": return "/auditor/dashboard";
+    case "RISK_ANALYST": return "/analyst/dashboard";
     default: return "/403";
   }
 }

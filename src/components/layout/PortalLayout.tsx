@@ -10,23 +10,24 @@ import { useAuth } from "../../app/providers/AuthProvider";
 import { useTheme } from "../../app/providers/ThemeProvider";
 
 
-type PortalRole = "CUSTOMER" | "ADMIN" | "SUPPORT" | "AUDITOR";
-const roleLabels: Record<PortalRole,string> = { CUSTOMER:"Customer", ADMIN:"Admin", SUPPORT:"Support", AUDITOR:"Auditor" };
+type PortalRole = "CUSTOMER" | "ADMIN" | "SUPPORT" | "AUDITOR" | "RISK_ANALYST";
+const roleLabels: Record<PortalRole,string> = { CUSTOMER:"Customer", ADMIN:"Admin", SUPPORT:"Support", AUDITOR:"Auditor", RISK_ANALYST:"Risk Analyst" };
+const basePath = (role: PortalRole) => role === "RISK_ANALYST" ? "/analyst" : `/${role.toLowerCase()}`;
 const navByRole = {
   CUSTOMER: [
     ["Dashboard","/customer/dashboard",Gauge],["My Accounts","/customer/accounts",Wallet],
-    ["Transactions","/customer/transactions",ArrowLeftRight],["Deposit","/customer/deposit",ArrowDownLeft],["Withdrawal","/customer/withdrawal",ArrowUpRight],["Transfer Money","/customer/transfer",ArrowLeftRight],
+    ["Transactions","/customer/transactions",ArrowLeftRight],["Deposit","/customer/deposit",ArrowDownLeft],["Withdrawal","/customer/withdrawal",ArrowUpRight],["Transfer Money","/customer/transfer",ArrowLeftRight],["Currency Exchange","/customer/exchange",Globe2],
     ["Beneficiaries","/customer/beneficiaries",Users],["Notifications","/customer/notifications",Bell],
     ["Decision Explanations","/customer/decision-explanations",FileText],["Profile & Settings","/customer/profile",Settings],
   ],
   ADMIN: [
-    ["Admin Dashboard","/admin/dashboard",Gauge],["Users & Status","/admin/users",Users],
-    ["Accounts","/admin/accounts",Wallet],["Transactions","/admin/transactions",ArrowLeftRight],["Deposits","/admin/deposits",ArrowDownLeft],["Withdrawals","/admin/withdrawals",ArrowUpRight],
+    ["Admin Dashboard","/admin/dashboard",Gauge],["Users & Status","/admin/users",Users],["Staff Management","/admin/staff",UserRound],["Change Approvals","/admin/change-requests",ClipboardList],
+    ["Accounts","/admin/accounts",Wallet],["Transactions","/admin/transactions",ArrowLeftRight],["Deposits","/admin/deposits",ArrowDownLeft],["Withdrawals","/admin/withdrawals",ArrowUpRight],["Transfer Approvals","/admin/transfer-approvals",ClipboardList],
     ["Currencies","/admin/currencies",Globe2],["Exchange Rates","/admin/exchange-rates",Activity],
     ["Currency Reserves","/admin/reserves",Building2],["FX Approvals","/admin/fx-approvals",ClipboardList],
     ["Risk Reviews","/admin/risk-reviews",ShieldAlert],["Fraud Dashboard","/admin/fraud",Shield],["Fraud Alerts","/admin/fraud/alerts",ShieldAlert],
-    ["Fraud Cases","/admin/fraud/cases",ClipboardList],["Fraud Models","/admin/fraud/models",Shield],
-    ["Monitoring Events","/admin/monitoring",Activity],["Audit Logs","/admin/audit-logs",FileClock],
+    ["Fraud Cases","/admin/fraud/cases",ClipboardList],["Account Freezes","/admin/account-freezes",Shield],["Fraud Models","/admin/fraud/models",Shield],
+    ["Monitoring Events","/admin/monitoring",Activity],["Appeals","/admin/appeals",CircleHelp],["Security Incidents","/admin/incidents",ShieldAlert],["Audit Logs","/admin/audit-logs",FileClock],
   ],
   SUPPORT: [
     ["Support Dashboard","/support/dashboard",Gauge],["Customer Search","/support/customers",Users],
@@ -36,9 +37,19 @@ const navByRole = {
   ],
   AUDITOR: [
     ["Auditor Dashboard","/auditor/dashboard",Gauge],["Audit Logs","/auditor/audit-logs",FileClock],
+    ["Users","/auditor/users",Users],["Deposits","/auditor/deposits",ArrowDownLeft],["Withdrawals","/auditor/withdrawals",ArrowUpRight],
+    ["Risk Reviews","/auditor/risk-reviews",ShieldAlert],["Fraud Overview","/auditor/fraud",Shield],["Fraud Alerts","/auditor/fraud/alerts",ShieldAlert],
+    ["Fraud Cases","/auditor/fraud/cases",ClipboardList],["Appeals","/auditor/appeals",CircleHelp],["Security Incidents","/auditor/incidents",ShieldAlert],
+    ["Change Approvals","/auditor/change-requests",ClipboardList],
     ["Transaction Review","/auditor/transactions",ArrowLeftRight],["Account Activity","/auditor/account-activity",Activity],
     ["Approval Records","/auditor/approvals",ClipboardList],["FX Request Review","/auditor/fx-requests",Globe2],
-    ["Currency & Reserve Review","/auditor/currencies",Building2],
+    ["Currency & Reserve Review","/auditor/currencies",Building2],["Monitoring Events","/auditor/monitoring",Activity],["Account Freezes","/auditor/account-freezes",Shield],
+  ],
+  RISK_ANALYST: [
+    ["Analyst Dashboard","/analyst/dashboard",Gauge],["Risk Reviews","/analyst/risk-reviews",ShieldAlert],
+    ["Fraud Overview","/analyst/fraud",Shield],["Fraud Alerts","/analyst/fraud/alerts",ShieldAlert],
+    ["Fraud Cases","/analyst/fraud/cases",ClipboardList],["Monitoring Events","/analyst/monitoring",Activity],
+    ["Account Freezes","/analyst/account-freezes",Shield],["Appeals","/analyst/appeals",CircleHelp],["Security Incidents","/analyst/incidents",ShieldAlert],["Profile & Settings","/analyst/profile",Settings],
   ],
 } satisfies Record<PortalRole, [string,string,typeof Gauge][]>;
 
@@ -64,10 +75,10 @@ export function PortalLayout({ role }: { role: PortalRole }) {
       <div className="portal-brand"><span className="portal-brand-mark"><Landmark size={21}/></span><span><strong>Banking Platform</strong><small>Secure • Smart • Reliable</small></span><button className="icon-button mobile-close" onClick={()=>setMobileOpen(false)} aria-label="Close menu"><X size={19}/></button></div>
       <div className="sidebar-role-label">{roleLabels[role]} Portal</div>
       <nav className="portal-nav">
-        {items.map(([label,path,Icon])=> <NavLink key={path} to={path} end={path.endsWith("dashboard")} onClick={()=>setMobileOpen(false)} className={({isActive})=>`portal-nav-link${isActive?" active":""}`}><Icon size={17}/><span>{label}</span></NavLink>)}
+        {items.map(([label,path,Icon])=> <NavLink key={path} to={path} end={path.endsWith("dashboard") || path.endsWith("/fraud")} onClick={()=>setMobileOpen(false)} className={({isActive})=>`portal-nav-link${isActive?" active":""}`}><Icon size={17}/><span>{label}</span></NavLink>)}
       </nav>
       <div className="portal-sidebar-bottom">
-        {role!=="CUSTOMER" && <NavLink to="/customer/dashboard" className="portal-nav-link"><Home size={17}/><span>Back to App</span></NavLink>}
+        {role!=="CUSTOMER" && role!=="RISK_ANALYST" && <NavLink to="/customer/dashboard" className="portal-nav-link"><Home size={17}/><span>Back to App</span></NavLink>}
         <button className="portal-logout" onClick={()=>void handleLogout()} disabled={loggingOut}><LogOut size={17}/>{loggingOut?"Signing out…":"Log Out"}</button>
       </div>
     </aside>
@@ -76,11 +87,11 @@ export function PortalLayout({ role }: { role: PortalRole }) {
         <div className="portal-header-title"><button className="icon-button mobile-menu" onClick={()=>setMobileOpen(true)} aria-label="Open navigation menu"><Menu/></button><div><span className="header-kicker">{roleLabels[role]} workspace</span><strong>{location.pathname.split("/").filter(Boolean).at(-1)?.replaceAll("-"," ")?.replace(/^./, c=>c.toUpperCase()) ?? roleLabels[role]}</strong></div></div>
         <div className="portal-header-actions">
           <label className="portal-search"><Search size={16}/><input aria-label="Search this workspace" placeholder="Search accounts, transactions, or help…"/><kbd>Ctrl + K</kbd></label>
-          <button className="icon-button" aria-label="Notifications" onClick={()=>navigate(role==="CUSTOMER"?"/customer/notifications":`/${role.toLowerCase()}/dashboard`)}><Bell size={18}/><i className="notification-dot"/></button>
+          <button className="icon-button" aria-label="Notifications" onClick={()=>navigate(role==="CUSTOMER"?"/customer/notifications":`${basePath(role)}/dashboard`)}><Bell size={18}/><i className="notification-dot"/></button>
           <button className="icon-button" onClick={toggleTheme} aria-label={`Switch to ${theme==="light"?"dark":"light"} theme`}>{theme==="light"?<Moon size={18}/>:<Sun size={18}/>}</button>
           <div className="profile-wrap">
             <button className="profile-trigger" aria-expanded={profileOpen} onClick={()=>setProfileOpen(v=>!v)}><span className="avatar">{displayName.split(/\s+/).map(x=>x[0]).slice(0,2).join("").toUpperCase()}</span><span className="profile-copy"><strong>{displayName}</strong><small>{roleLabels[role]}</small></span><ChevronDown size={16}/></button>
-            {profileOpen && <div className="profile-menu"><button onClick={()=>{setProfileOpen(false);navigate(`/${role.toLowerCase()}/profile`);}}><UserRound size={15}/> Profile</button><button onClick={()=>void handleLogout()}><LogOut size={15}/> Log out</button></div>}
+            {profileOpen && <div className="profile-menu"><button onClick={()=>{setProfileOpen(false);navigate(`${basePath(role)}/profile`);}}><UserRound size={15}/> Profile</button><button onClick={()=>void handleLogout()}><LogOut size={15}/> Log out</button></div>}
           </div>
         </div>
       </header>
@@ -94,6 +105,7 @@ export function PortalDashboard({ role }: { role: PortalRole }) {
  CUSTOMER:{title:"Dashboard",subtitle:"Your money, accounts and everyday banking at a glance.",metrics:[["Total Balance","৳ 125,430.75"],["Active Accounts","3"],["This Month In","৳ 86,500.00"],["This Month Out","৳ 42,320.00"]],links:[["Transfer Money","/customer/transfer"],["My Accounts","/customer/accounts"],["Transactions","/customer/transactions"]]},
  ADMIN:{title:"Admin Dashboard",subtitle:"Overview of users, accounts, transactions, FX requests, risks and system health.",metrics:[["Total Users","—"],["Total Accounts","—"],["Total Transactions","—"],["Fraud Alerts","—"]],links:[["Users & Status","/admin/users"],["Transactions","/admin/transactions"],["Audit Logs","/admin/audit-logs"]]},
  SUPPORT:{title:"Support Dashboard",subtitle:"Customer assistance, case operations and support activities overview.",metrics:[["Total Tickets","—"],["Resolved","—"],["In Progress","—"],["Escalated","—"]],links:[["Customer Lookup","/support/customers"],["Support Tickets","/support/tickets"],["Support Operations","/support/operations"]]},
+ RISK_ANALYST:{title:"Analyst Dashboard",subtitle:"Work waiting for investigation.",metrics:[],links:[]},
  AUDITOR:{title:"Auditor Dashboard",subtitle:"Read-only overview of critical system, user and approval activities.",metrics:[["Total Logs","—"],["Success","—"],["Warning","—"],["Failed / Blocked","—"]],links:[["Audit Logs","/auditor/audit-logs"],["Transaction Review","/auditor/transactions"],["Approval Records","/auditor/approvals"]]},
  }[role];
  return <section className="portal-content"><div className="portal-page-heading"><div><p className="eyebrow">{roleLabels[role]} OVERVIEW</p><h1>{copy.title}</h1><p className="muted">{copy.subtitle}</p></div><span className="demo-tag">Demo dashboard · API data integration pending</span></div>

@@ -57,11 +57,11 @@ export function CustomerDepositPage() {
   const resetIdem = () => { idemRef.current = ""; setIdempotencyKey(""); };
   const accountsQ = useQuery<CustomerAccount[]>({queryKey:["customer","accounts"],queryFn:async()=>unwrap<CustomerAccountListResponse>(await api.get("/accounts")).accounts});
   const methodsQ = useQuery({queryKey:["deposits","methods"],queryFn:depositApi.methods});
-  const limitsQ = useQuery({queryKey:["deposits","limits"],queryFn:depositApi.limits});
   const [accountId,setAccountId]=useState("");
   const [provider,setProvider]=useState("BKASH");
   const [amount,setAmount]=useState("");
   const [currency,setCurrency]=useState("BDT");
+  const limitsQ = useQuery({queryKey:["deposits","limits",currency],queryFn:()=>depositApi.limits(currency),retry:false});
   const [confirmOpen,setConfirmOpen]=useState(false);
   const [,setIdempotencyKey]=useState("");
   const [selectedDepositId,setSelectedDepositId]=useState(routeDepositId??"");
@@ -190,6 +190,7 @@ export function CustomerDepositPage() {
           {selectedAccount&&<div className="dep-account-summary"><div className="dep-account-icon"><Wallet/></div><div><strong>•••• {selectedAccount.accountNumber.slice(-4)}</strong><span>{selectedAccount.accountType} · {selectedAccount.status}</span></div><div className="dep-account-balances">{(selectedAccount.balances??[]).map(b=><small key={b.currencyCode}>{money(b.availableBalance,b.currencyCode)} available</small>)}</div></div>}
           <div className="dep-field-grid"><label className="dep-field"><span>Currency</span><select value={currency} onChange={e=>{setCurrency(e.target.value);resetIdem();}} disabled={!selectedAccount}><option value="">Choose currency</option>{(selectedAccount?.balances??[]).map(b=><option key={b.currencyCode} value={b.currencyCode}>{b.currencyCode}</option>)}</select></label><label className="dep-field"><span>Amount</span><div className="dep-amount-wrap"><span>{currency}</span><input value={amount} onChange={e=>{setAmount(e.target.value);resetIdem();}} inputMode="decimal" autoComplete="off" placeholder="0.00" aria-describedby="deposit-amount-help"/></div><small id="deposit-amount-help">Minimum {minimumAmount>0?money(minimumAmount,currency):"—"} · Maximum {limits?money(limits.maximum,currency):"—"}</small></label></div>
           <div className="dep-quick-amounts">{[500,1000,2000,5000].map(n=><button key={n} type="button" onClick={()=>{setAmount(String(n));resetIdem();}}>{n.toLocaleString()}</button>)}</div>
+          {limitsQ.isError&&<p className="dep-validation" role="alert">{errorText(limitsQ.error)}</p>}
           {amount&&!validAmount&&<p className="dep-validation" role="alert">{currency==="JPY"?"Enter a positive whole-number amount in JPY.":"Enter a positive amount with no more than 2 decimal places."}</p>}
           {amount&&belowMinimum&&<p className="dep-validation" role="alert">Minimum deposit through {depositProviderLabel(provider,method)} is {money(minimumAmount,currency)}. Please enter at least {money(minimumAmount,currency)}.</p>}
           {amount&&aboveMaximum&&<p className="dep-validation" role="alert">Maximum deposit amount is {money(maximumAmount,currency)}.</p>}
