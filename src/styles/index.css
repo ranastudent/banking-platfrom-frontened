@@ -1080,3 +1080,5 @@ p { line-height: 1.55; }
 .demo-inbox-panel li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-top: 1px solid var(--color-border); }
 .demo-inbox-panel time { color: var(--color-text-muted); font-size: 11px; }
 .demo-code { font-size: 22px; letter-spacing: 4px; }
+.demo-reset { margin-left: 12px; padding: 2px 10px; border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.demo-reset:disabled { opacity: 0.6; cursor: wait; }

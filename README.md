@@ -27,6 +27,10 @@ Staff sign-in and money movements ask for a 6-digit code. For demo accounts it i
 
 Something to try: send money between two customers, then sign in as a Risk Analyst or Admin and review the held transfers.
 
+Deposits work with a built-in payment simulator: choose bKash, Nagad, Rocket, card or Wise, then press **Simulate success**.
+
+Try anything, including staff and currency changes. **Reset demo** at the top restores the sample data; it also happens after 30 minutes without changes.
+
 These are public demo accounts with no real money. Please do not enter real personal information.
 
 ## Requirements

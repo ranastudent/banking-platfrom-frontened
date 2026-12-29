@@ -2,6 +2,7 @@ import { api } from "../../lib/api/apiClient";
 import { unwrapApiData } from "../../lib/api/apiTypes";
 
 export type DemoAccount = { key: string; name: string; email: string; role: string; isSuperAdmin?: boolean };
+export type DemoInfo = { password: string; accounts: DemoAccount[]; resetEnabled?: boolean };
 export type DemoMail = { subject: string; code: string | null; text: string; sentAt: string };
 
 const EMAIL_KEY = "demo-email";
@@ -23,13 +24,17 @@ export const demoEmailStore = {
 
 export const demoApi = {
   /** Null when the server is not in demo mode. */
-  async accounts(): Promise<{ password: string; accounts: DemoAccount[] } | null> {
+  async accounts(): Promise<DemoInfo | null> {
     try {
-      return unwrapApiData<{ password: string; accounts: DemoAccount[] }>(await api.get("/demo/accounts"));
+      return unwrapApiData<DemoInfo>(await api.get("/demo/accounts"));
     } catch (error) {
       if ((error as { response?: { status?: number } }).response?.status === 404) return null;
       throw error;
     }
+  },
+  /** Rebuilding the sample data takes a while on a free server. */
+  async reset(): Promise<void> {
+    await api.post("/demo/reset", {}, { timeout: 90_000 });
   },
   async inbox(email: string): Promise<DemoMail[]> {
     return unwrapApiData<{ messages: DemoMail[] }>(await api.get("/demo/inbox", { params: { email } })).messages;

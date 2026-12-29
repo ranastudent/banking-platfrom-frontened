@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Inbox, X } from "lucide-react";
 import { useAuth } from "../../app/providers/AuthProvider";
 import { demoApi, demoEmailStore } from "./demoApi";
+import { tokenStorage } from "../../lib/api/tokenStorage";
 import { useDemoAccounts } from "./useDemo";
 
 /** Notice and on-screen inbox. Renders nothing unless the server is in demo mode. */
@@ -13,7 +14,26 @@ export function DemoBar() {
   const [open, setOpen] = useState(false);
   const lastSeen = useRef(new Date().toISOString());
 
+  const [resetting, setResetting] = useState(false);
+  const [resetError, setResetError] = useState("");
+
   useEffect(() => demoEmailStore.subscribe(setChosen), []);
+
+  const reset = async () => {
+    if (!window.confirm("Reset the demo? Every change made by visitors is removed and you are signed out.")) return;
+    setResetting(true);
+    setResetError("");
+    try {
+      await demoApi.reset();
+      // Every account was recreated, so the old sign-in no longer exists.
+      tokenStorage.clear();
+      window.location.assign("/login");
+    } catch (error) {
+      const response = (error as { response?: { data?: { error?: { message?: string } } } }).response;
+      setResetError(response?.data?.error?.message ?? "The demo could not be reset. Please try again.");
+      setResetting(false);
+    }
+  };
 
   const wanted = (user?.email ?? chosen).toLowerCase();
   const email = demo?.accounts.some((account) => account.email === wanted) ? wanted : "";
@@ -40,6 +60,12 @@ export function DemoBar() {
     <>
       <div className="demo-notice" role="note">
         Demo project. No real money. Please do not enter real personal information.
+        {demo.resetEnabled && (
+          <button type="button" className="demo-reset" onClick={reset} disabled={resetting}>
+            {resetting ? "Resetting…" : "Reset demo"}
+          </button>
+        )}
+        {resetError && <span role="alert"> {resetError}</span>}
       </div>
       {email && (
         <div className="demo-inbox">
