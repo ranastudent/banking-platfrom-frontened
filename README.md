@@ -4,6 +4,10 @@ React 19 + TypeScript + Vite client for the Banking & Financial Management Platf
 
 ## Try the demo
 
+**Live demo:** https://banking-platform-jm85.onrender.com
+
+The free host sleeps when idle, so the first visit can take about a minute to load.
+
 On the sign-in page, click a role under **Explore the demo**, or type an email and the password below.
 
 **Password for every demo account:** `Demo-Visitor-2026`
