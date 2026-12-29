@@ -70,7 +70,7 @@ export function CustomerDashboardPage() {
  <div className="p6-grid"><article className="portal-card p6-panel"><div className="p6-panel-head"><div><h2>Account balances</h2><p>Available balances grouped by currency</p></div><Link to="/customer/accounts">View accounts →</Link></div>{accounts.isLoading?<State/>:accounts.isError?<State kind="error" message={errorMessage(accounts.error)} retry={()=>void accounts.refetch()}/>:balances.length===0?<State kind="empty" message="No accounts yet. Create an account to get started."/>:<div className="p6-balance-list">{balances.map(([c,v])=><div key={c}><span>{c}</span><strong>{money(v,c)}</strong></div>)}</div>}</article>
  <article className="portal-card p6-panel"><div className="p6-panel-head"><div><h2>Quick actions</h2><p>Available customer actions</p></div></div><div className="p6-actions"><Link to="/customer/accounts"><CreditCard/> Manage accounts</Link><Link to="/customer/deposit"><ArrowDownLeft/> Deposit</Link><Link to="/customer/withdrawal"><ArrowUpRight/> Withdraw</Link><Link to="/customer/beneficiaries"><UserRound/> Beneficiaries</Link></div></article></div>
  <article className="portal-card p6-panel"><div className="p6-panel-head"><div><h2>Recent transactions</h2><p>Latest transactions returned by your account history</p></div><Link to="/customer/transactions">View all →</Link></div>{tx.isLoading?<State/>:tx.isError?<State kind="error" message={errorMessage(tx.error)} retry={()=>void tx.refetch()}/>:all.length===0?<State kind="empty" message="No transactions found."/>:<TableShell><thead><tr><th>Reference</th><th>Type</th><th>Date</th><th>Status</th><th className="align-right">Amount</th></tr></thead><tbody>{all.map(t=><tr key={t.id}><td><Link to={`/customer/transactions/${t.id}`}>{t.reference??t.id.slice(0,10)}</Link></td><td>{t.type.replaceAll("_"," ")}</td><td>{date(t.createdAt)}</td><td><Status value={t.status}/></td><td className="align-right">{money(t.amount,t.currencyCode)}</td></tr>)}</tbody></TableShell>}</article>
- <p className="demo-disclaimer">Dashboard figures are calculated only from API records currently returned. Transaction flow totals reflect the latest page, not a complete statement.</p></section>;
+ <p className="demo-disclaimer">These figures cover your most recent activity, not a full statement.</p></section>;
 }
 
 export function TransactionsPage() {
@@ -80,7 +80,7 @@ export function TransactionsPage() {
  const tx=useTransactions({page,limit:20,...params}); const rows=tx.data?.rows??[]; const totalPages=tx.data?.pagination?.totalPages??1;
  return <section className="portal-content p6-content"><PageHeading title="Transactions" subtitle="Search and review transactions associated with your accounts."/>
  <div className="portal-card p6-panel"><div className="p6-filter-grid"><label>Type<select value={filters.type} onChange={e=>setFilters({...filters,type:e.target.value})}><option value="">All types</option>{["DEPOSIT","WITHDRAWAL","INTERNAL_TRANSFER","EXTERNAL_DEPOSIT","EXTERNAL_TRANSFER","FX_CONVERSION","REFUND"].map(x=><option key={x}>{x}</option>)}</select></label><label>Status<select value={filters.status} onChange={e=>setFilters({...filters,status:e.target.value})}><option value="">All statuses</option>{["PENDING","PROCESSING","COMPLETED","FAILED","CANCELLED","REFUNDED"].map(x=><option key={x}>{x}</option>)}</select></label><label>From<input type="date" value={filters.startDate} onChange={e=>setFilters({...filters,startDate:e.target.value})}/></label><label>To<input type="date" value={filters.endDate} onChange={e=>setFilters({...filters,endDate:e.target.value})}/></label><label>Min amount<input inputMode="decimal" value={filters.minAmount} onChange={e=>setFilters({...filters,minAmount:e.target.value})}/></label><label>Max amount<input inputMode="decimal" value={filters.maxAmount} onChange={e=>setFilters({...filters,maxAmount:e.target.value})}/></label></div><div className="p6-filter-actions"><button className="btn btn-secondary" onClick={()=>{setFilters({type:"",status:"",startDate:"",endDate:"",minAmount:"",maxAmount:""});setPage(1);}}>Clear filters</button><button className="btn btn-primary" onClick={()=>void tx.refetch()}><Search size={15}/> Apply filters</button></div></div>
- <article className="portal-card p6-panel"><div className="p6-panel-head"><div><h2>Transaction history</h2><p>{tx.data?.pagination?.total??rows.length} records in current result</p></div></div>{tx.isLoading?<State/>:tx.isError?<State kind="error" message={errorMessage(tx.error)} retry={()=>void tx.refetch()}/>:rows.length===0?<State kind="empty" message="No transactions match these filters."/>:<TableShell><thead><tr><th>Reference</th><th>Type</th><th>Created</th><th>Status</th><th>Currency</th><th className="align-right">Amount</th></tr></thead><tbody>{rows.map(t=><tr key={t.id}><td><Link to={`/customer/transactions/${t.id}`}>{t.reference??t.id.slice(0,12)}</Link></td><td>{t.type.replaceAll("_"," ")}</td><td>{date(t.createdAt)}</td><td><Status value={t.status}/></td><td>{t.currencyCode}</td><td className="align-right">{money(t.amount,t.currencyCode)}</td></tr>)}</tbody></TableShell>}<div className="p6-pagination"><span className="muted">Page {page} of {totalPages}</span><div><button className="btn btn-secondary btn-sm" disabled={page<=1||tx.isFetching} onClick={()=>setPage(v=>Math.max(1,v-1))}><ChevronLeft size={14}/> Previous</button><button className="btn btn-secondary btn-sm" disabled={page>=totalPages||tx.isFetching} onClick={()=>setPage(v=>v+1)}>Next <ChevronLeft size={14} style={{transform:"rotate(180deg)"}}/></button></div></div><p className="muted p6-footnote">Offset pagination is used here (page, limit). The API also supports cursor pagination; page and cursor are never combined.</p></article></section>;
+ <article className="portal-card p6-panel"><div className="p6-panel-head"><div><h2>Transaction history</h2><p>{tx.data?.pagination?.total??rows.length} records in current result</p></div></div>{tx.isLoading?<State/>:tx.isError?<State kind="error" message={errorMessage(tx.error)} retry={()=>void tx.refetch()}/>:rows.length===0?<State kind="empty" message="No transactions match these filters."/>:<TableShell><thead><tr><th>Reference</th><th>Type</th><th>Created</th><th>Status</th><th>Currency</th><th className="align-right">Amount</th></tr></thead><tbody>{rows.map(t=><tr key={t.id}><td><Link to={`/customer/transactions/${t.id}`}>{t.reference??t.id.slice(0,12)}</Link></td><td>{t.type.replaceAll("_"," ")}</td><td>{date(t.createdAt)}</td><td><Status value={t.status}/></td><td>{t.currencyCode}</td><td className="align-right">{money(t.amount,t.currencyCode)}</td></tr>)}</tbody></TableShell>}<div className="p6-pagination"><span className="muted">Page {page} of {totalPages}</span><div><button className="btn btn-secondary btn-sm" disabled={page<=1||tx.isFetching} onClick={()=>setPage(v=>Math.max(1,v-1))}><ChevronLeft size={14}/> Previous</button><button className="btn btn-secondary btn-sm" disabled={page>=totalPages||tx.isFetching} onClick={()=>setPage(v=>v+1)}>Next <ChevronLeft size={14} style={{transform:"rotate(180deg)"}}/></button></div></div></article></section>;
 }
 
 export function TransactionDetailsPage() {
@@ -549,7 +549,7 @@ export function TransferPage() {
                   <input required disabled={formLocked} inputMode="text" autoComplete="off" value={receiver}
                     onChange={(event) => { setReceiver(event.target.value); resetVerification(); }}
                     placeholder="Recipient account number" />
-                  <small>Use the recipient’s customer-facing account number, not a database UUID.</small>
+                  <small>Use the account number shown to the recipient in their app.</small>
                 </label>
                 {demoRecipients.length > 0 && (
                   <div className="demo-recipients">
@@ -629,7 +629,7 @@ export function TransferPage() {
               <div className="p6-info-box">
                 <ShieldCheck size={16} />
                 <div><strong>External transfer currency</strong><br />
-                  Currency is fixed to the selected beneficiary’s saved currency ({selectedExternalBeneficiary?.currencyCode ?? "—"}). The backend validates provider and currency compatibility.</div>
+                  Currency is fixed to the selected beneficiary’s saved currency ({selectedExternalBeneficiary?.currencyCode ?? "—"}). We check that the provider supports this currency.</div>
               </div>
             )}
 
@@ -643,7 +643,7 @@ export function TransferPage() {
                     <><strong>Daily transfer limit (BDT equivalent)</strong><br />
                     {limitsQuery.isError && `${errorMessage(limitsQuery.error)}. `}</>
                   )}
-                  This is a customer-level limit across your accounts. Foreign-currency transfers are converted using the backend’s exchange rate. The backend determines whether this transfer completes immediately or requires admin approval.</div>
+                  This is a customer-level limit across your accounts. Transfers in another currency use our current exchange rate. Large or unusual transfers may wait for a bank review.</div>
               </div>
             )}
 
@@ -900,7 +900,7 @@ export function BeneficiariesPage() {
                 <ShieldCheck size={16} />
                 <div>
                   <strong>Recipient verification is required</strong><br />
-                  Saving an external beneficiary does not verify ownership or enable payouts. Use the Verify recipient action after saving. Real provider verification depends on a configured backend adapter.
+                  Saving an external beneficiary does not verify ownership or enable payouts. Use the Verify recipient action after saving. In this demo no real provider is contacted.
                 </div>
               </div>
             )}
