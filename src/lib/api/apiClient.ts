@@ -14,6 +14,24 @@ export const API_BASE_URL = `${API_ORIGIN}${API_PREFIX}`;
 
 type RetryConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
+/**
+ * A random id that stays in this browser, so the server can tell a known device
+ * from a new one (for the "Signed-in devices" list and new-device emails).
+ */
+const DEVICE_KEY = "banking.deviceId";
+export const deviceId = (): string => {
+  try {
+    let value = localStorage.getItem(DEVICE_KEY);
+    if (!value || !/^[A-Za-z0-9_-]{16,100}$/.test(value)) {
+      value = crypto.randomUUID();
+      localStorage.setItem(DEVICE_KEY, value);
+    }
+    return value;
+  } catch {
+    return "";
+  }
+};
+
 export const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 20_000,
@@ -39,7 +57,16 @@ const AUTH_PATHS = [
   "/auth/reset-password/request",
   "/auth/reset-password/verify-otp",
   "/auth/reset-password",
+  "/auth/passkey",
 ];
+
+for (const client of [api, refreshClient]) {
+  client.interceptors.request.use((config) => {
+    const id = deviceId();
+    if (id) config.headers["X-Device-Id"] = id;
+    return config;
+  });
+}
 
 api.interceptors.request.use((config) => {
   const token = tokenStorage.getAccessToken();

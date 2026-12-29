@@ -1,3 +1,4 @@
+import { startAuthentication } from "@simplewebauthn/browser";
 import { api } from "../../lib/api/apiClient";
 import { unwrapApiData } from "../../lib/api/apiTypes";
 import { tokenStorage } from "../../lib/api/tokenStorage";
@@ -21,6 +22,14 @@ export const authApi = {
   },
   async verifyLoginOtp(challengeId: string, otp: string): Promise<AuthResult> {
     return startSession(unwrap<AuthResult>(await api.post("/auth/login/verify-otp", { challengeId, otp })));
+  },
+  /** Signs in with a passkey: the device asks for a fingerprint, face or PIN. */
+  async passkeySignIn(): Promise<AuthResult> {
+    const start = unwrap<{ challengeId: string; options: Parameters<typeof startAuthentication>[0]["optionsJSON"] }>(
+      await api.post("/auth/passkey/options"),
+    );
+    const response = await startAuthentication({ optionsJSON: start.options });
+    return startSession(unwrap<AuthResult>(await api.post("/auth/passkey/verify", { challengeId: start.challengeId, response })));
   },
   async register(payload: RegisterPayload) {
     return unwrap(await api.post("/auth/register", payload));

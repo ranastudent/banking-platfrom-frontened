@@ -1103,3 +1103,14 @@ html[lang="bn"] body * { letter-spacing: normal !important; }
 .cp-results small,.cp-note{font-size:11px;color:var(--color-text-muted,inherit)}
 .cp-note{padding:8px 10px}
 .cp-chosen{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--color-border);border-radius:9px;padding:7px 10px}
+
+/* Profile: passkeys and signed-in devices */
+.auth-passkey svg{width:18px;height:18px}
+.sec-list{display:grid;gap:10px;margin:12px 0;padding:0;list-style:none}
+.sec-item{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--color-border);border-radius:10px;background:var(--color-surface-muted)}
+.sec-icon{display:grid;flex:0 0 36px;height:36px;place-items:center;border-radius:9px;color:var(--color-primary);background:var(--color-surface)}
+.sec-text{display:grid;flex:1;gap:3px;min-width:0}
+.sec-text strong{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--color-text);font-size:14px}
+.sec-text small{color:var(--color-text-secondary);font-size:12px;overflow-wrap:anywhere}
+.sec-badge{padding:2px 8px;border-radius:999px;color:#fff;background:var(--color-primary);font-size:11px;font-weight:700}
+@media(max-width:640px){.sec-item{flex-wrap:wrap}.sec-item .btn{width:100%}}

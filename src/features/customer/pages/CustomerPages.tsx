@@ -1,4 +1,5 @@
 import { beneficiaryRoute, providerName } from "../../../lib/utils/labels";
+import { PasskeysPanel, SignedInDevices } from "../../account/SecuritySettings";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -1024,6 +1025,9 @@ export function ProfilePage() {
   <button className={codesOn?"btn btn-secondary":"btn btn-primary"} disabled={toggleCodes.isPending}>{toggleCodes.isPending?"Saving…":codesOn?"Turn off sign-in codes":"Turn on sign-in codes"}</button>
  </form>}
  </article>
+
+ <PasskeysPanel/>
+ <SignedInDevices/>
  </>}
  </section>;
 }

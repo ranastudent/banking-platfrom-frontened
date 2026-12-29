@@ -60,6 +60,8 @@ You need nothing but a browser. Everything below happens on the live demo with t
 5. **Withdrawal:** request 1,500 BDT. Press **Send OTP**, copy the code from the demo inbox, then submit. It waits for an admin.
 6. **Currency exchange:** exchange 20 USD to BDT at the live rate. Larger amounts need an **FX approval request**; send one for 50,000 BDT (purpose: Travel).
 7. **Profile & settings:** the shared demo password cannot be changed, but you can turn on **sign-in codes (two-step sign-in)**. Sign out and back in to see the extra step, then turn it off again.
+8. **Passkeys:** on the same page press **Add a passkey** (current password: the demo password) and confirm with Windows Hello, Touch ID, your phone or a security key. Sign out, then press **Sign in with a passkey** on the sign-in page: no password and no code. It works for staff accounts too.
+9. **Signed-in devices:** the list shows each browser where you are signed in, with **This device** marked. Sign in from a second browser and sign it out from here: it is signed out at once, and a "Sign-in from a new device" email appears in the demo inbox. On the shared demo accounts you see only your own browser's sign-ins.
 
 ### 2. Risk Analyst: Analyst One (about 3 minutes)
 
@@ -98,7 +100,7 @@ Sign in as an admin and open **Fraud Models**. A pre-trained model scores every 
 - **Two-person approval** for exchange rates, reserves, currency changes, model deployment and blocking or unblocking users.
 - **Role-based access checked on the server**, with every staff read of customer data written to the audit log.
 - **A risk engine** that holds suspicious transfers, alongside a **machine learning model** in shadow mode, so both can be compared before trusting the model.
-- **Security:** sign-in codes for staff (optional for customers), password change that signs out every device, rate limiting and token revocation.
+- **Security:** passkeys (WebAuthn, phishing resistant), sign-in codes for staff (optional for customers), a list of signed-in devices with instant sign-out, new-device emails, password change that signs out every device, rate limiting and token revocation.
 - **Tests:** more than 1,550 automated backend tests run against a real PostgreSQL and Redis.
 
 ## Requirements
@@ -124,7 +126,8 @@ The shared API client appends `/api/v1`. Do not add `/api/v1` to this variable. 
 
 - One app for six roles (Customer, Support, Auditor, Risk Analyst, Admin, Super Admin); each sees only its own menu, and the API checks every request again.
 - Full Bengali / English switch (`src/i18n`): the pages are written in English and `bn.json` holds the Bengali text.
-- Profile page with password change and optional sign-in codes (two-step sign-in).
+- Profile page with password change, optional sign-in codes (two-step sign-in), passkeys and a signed-in devices list (`src/features/account/SecuritySettings.tsx`).
+- "Sign in with a passkey" on the sign-in page (`@simplewebauthn/browser`). The app keeps a random device id in the browser and sends it as `X-Device-Id`, so the server can tell a known device from a new one.
 - Staff forms find customers, accounts and saved recipients by name, email, phone or account number (`src/components/staff/CustomerPicker.tsx`) instead of asking for internal ids.
 - Blocking a user asks for a reason and goes to Change Approvals for a second admin.
 - Risk Reviews show the fraud model's shadow score next to the rules.

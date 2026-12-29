@@ -8,7 +8,9 @@ import {
   ArrowRight,
   KeyRound,
   ShieldCheck,
+  Fingerprint,
 } from "lucide-react";
+import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { toast } from "sonner";
 
 import { useAuth } from "../../../app/providers/AuthProvider";
@@ -23,7 +25,7 @@ import { demoEmailStore } from "../../demo/demoApi";
 type ResetStep = "email" | "otp" | "password";
 
 export function LoginPage() {
-  const { login, verifyLoginOtp } = useAuth();
+  const { login, verifyLoginOtp, loginWithPasskey } = useAuth();
   const navigate = useNavigate();
 
   // Login state
@@ -96,6 +98,25 @@ export function LoginPage() {
       });
     } catch (err) {
       toast.error(normalizeApiError(err).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** No password or code: the device asks for a fingerprint, face or PIN. */
+  async function signInWithPasskey() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const user = await loginWithPasskey();
+      demoEmailStore.set(user.email.trim().toLowerCase());
+      toast.success("Login successful");
+      navigate(roleHome(user.role), { replace: true });
+    } catch (err) {
+      const name = (err as { name?: string })?.name;
+      toast.error(name === "NotAllowedError" || name === "AbortError"
+        ? "Passkey sign-in was cancelled."
+        : normalizeApiError(err).message);
     } finally {
       setBusy(false);
     }
@@ -429,6 +450,12 @@ export function LoginPage() {
               </>
             )}
           </button>
+
+          {browserSupportsWebAuthn() && (
+            <button type="button" className="auth-secondary-submit auth-passkey" disabled={busy} onClick={() => void signInWithPasskey()}>
+              <Fingerprint /> Sign in with a passkey
+            </button>
+          )}
 
           <div className="auth-divider">
             <span>Don't have an account?</span>

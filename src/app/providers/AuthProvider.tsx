@@ -10,6 +10,7 @@ type AuthContextValue = {
   isInitializing: boolean;
   login: (payload: LoginPayload) => Promise<AuthUser | StaffOtpChallenge>;
   verifyLoginOtp: (challengeId: string, otp: string) => Promise<AuthUser>;
+  loginWithPasskey: () => Promise<AuthUser>;
   register: (payload: RegisterPayload) => Promise<unknown>;
   verifyEmail: (payload: VerifyEmailPayload) => Promise<unknown>;
   logout: () => Promise<void>;
@@ -69,6 +70,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(full);
     return full;
   }, []);
+  const loginWithPasskey = useCallback(async () => {
+    const result = await authApi.passkeySignIn();
+    const full = await withProfile(result.user);
+    setUser(full);
+    return full;
+  }, []);
   const register = useCallback((payload: RegisterPayload) => authApi.register(payload), []);
   const verifyEmail = useCallback((payload: VerifyEmailPayload) => authApi.verifyEmail(payload), []);
   const logout = useCallback(async () => {
@@ -80,8 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(() => ({
-    user, isAuthenticated: Boolean(user), isInitializing, login, verifyLoginOtp, register, verifyEmail, logout, refreshUser,
-  }), [user, isInitializing, login, verifyLoginOtp, register, verifyEmail, logout, refreshUser]);
+    user, isAuthenticated: Boolean(user), isInitializing, login, verifyLoginOtp, loginWithPasskey, register, verifyEmail, logout, refreshUser,
+  }), [user, isInitializing, login, verifyLoginOtp, loginWithPasskey, register, verifyEmail, logout, refreshUser]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
