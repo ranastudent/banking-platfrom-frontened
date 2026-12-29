@@ -8,6 +8,7 @@ import {
 import { toast } from "sonner";
 import { useAuth } from "../../app/providers/AuthProvider";
 import { useTheme } from "../../app/providers/ThemeProvider";
+import { LanguageToggle } from "../shared/LanguageToggle";
 
 
 type PortalRole = "CUSTOMER" | "ADMIN" | "SUPPORT" | "AUDITOR" | "RISK_ANALYST";
@@ -61,7 +62,8 @@ export function PortalLayout({ role }: { role: PortalRole }) {
   const [mobileOpen,setMobileOpen] = useState(false);
   const [profileOpen,setProfileOpen] = useState(false);
   const [loggingOut,setLoggingOut] = useState(false);
-  const items = useMemo(() => navByRole[role], [role]);
+  // Only a super admin manages staff; the page would just say so to anyone else.
+  const items = useMemo(() => navByRole[role].filter(([, path]) => path !== "/admin/staff" || user?.isSuperAdmin === true), [role, user?.isSuperAdmin]);
   const displayName = String(user?.name ?? user?.fullName ?? user?.email ?? "Account User");
   async function handleLogout() {
     setLoggingOut(true);
@@ -87,7 +89,7 @@ export function PortalLayout({ role }: { role: PortalRole }) {
         <div className="portal-header-actions">
           <label className="portal-search"><Search size={16}/><input aria-label="Search this workspace" placeholder="Search accounts, transactions, or help…"/><kbd>Ctrl + K</kbd></label>
           <button className="icon-button" aria-label="Notifications" onClick={()=>navigate(role==="CUSTOMER"?"/customer/notifications":`${basePath(role)}/dashboard`)}><Bell size={18}/><i className="notification-dot"/></button>
-          <button className="icon-button" onClick={toggleTheme} aria-label={`Switch to ${theme==="light"?"dark":"light"} theme`}>{theme==="light"?<Moon size={18}/>:<Sun size={18}/>}</button>
+          <LanguageToggle className="icon-button language-switch-portal"/><button className="icon-button" onClick={toggleTheme} aria-label={`Switch to ${theme==="light"?"dark":"light"} theme`}>{theme==="light"?<Moon size={18}/>:<Sun size={18}/>}</button>
           <div className="profile-wrap">
             <button className="profile-trigger" aria-expanded={profileOpen} onClick={()=>setProfileOpen(v=>!v)}><span className="avatar">{displayName.split(/\s+/).map(x=>x[0]).slice(0,2).join("").toUpperCase()}</span><span className="profile-copy"><strong>{displayName}</strong><small>{roleLabels[role]}</small></span><ChevronDown size={16}/></button>
             {profileOpen && <div className="profile-menu"><button onClick={()=>{setProfileOpen(false);navigate(`${basePath(role)}/profile`);}}><UserRound size={15}/> Profile</button><button onClick={()=>void handleLogout()}><LogOut size={15}/> Log out</button></div>}

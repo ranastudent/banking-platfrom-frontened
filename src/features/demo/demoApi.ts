@@ -1,7 +1,7 @@
 import { api } from "../../lib/api/apiClient";
 import { unwrapApiData } from "../../lib/api/apiTypes";
 
-export type DemoAccount = { key: string; name: string; email: string; role: string; isSuperAdmin?: boolean };
+export type DemoAccount = { key: string; name: string; email: string; role: string; isSuperAdmin?: boolean; accountNumber?: string };
 export type DemoInfo = { password: string; accounts: DemoAccount[]; resetEnabled?: boolean };
 export type DemoMail = { subject: string; code: string | null; text: string; sentAt: string };
 

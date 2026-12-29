@@ -37,11 +37,11 @@ const money = (value: any, currency = "BDT"): string => {
 };
 const errorMessage = (error: any): string => {
   const status = error?.response?.status;
-  if (status === 401) return "সেশন শেষ হয়েছে। আবার লগইন করুন।";
-  if (status === 403) return "এই Auditor resource দেখার অনুমতি নেই।";
-  if (status === 404) return "রেকর্ড পাওয়া যায়নি।";
-  if (status === 429) return "অনেকগুলো request হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।";
-  return error?.response?.data?.message ?? error?.response?.data?.error?.message ?? error?.message ?? "ডেটা লোড করা যায়নি।";
+  if (status === 401) return "Your session has ended. Please sign in again.";
+  if (status === 403) return "You do not have permission to view this.";
+  if (status === 404) return "Record not found.";
+  if (status === 429) return "Too many requests. Please try again shortly.";
+  return error?.response?.data?.message ?? error?.response?.data?.error?.message ?? error?.message ?? "The data could not be loaded.";
 };
 const paramsFrom = (values: Record<string, string>, page: number, limit = 20) => ({
   page, limit,
@@ -57,8 +57,8 @@ function Panel({ title, subtitle, children, action }: { title: string; subtitle?
 function State({ kind, message, retry }: { kind: "loading" | "error" | "empty"; message?: string; retry?: () => void }) {
   return <div className={`aud-state aud-${kind}`} role={kind === "loading" ? "status" : "alert"}>
     {kind === "loading" ? <RefreshCw size={18} className="aud-spin"/> : <AlertCircle size={19}/>}
-    <span>{message ?? (kind === "loading" ? "তথ্য লোড হচ্ছে…" : kind === "empty" ? "কোনো রেকর্ড পাওয়া যায়নি।" : "ডেটা লোড করা যায়নি।")}</span>
-    {retry && <button className="aud-button secondary" onClick={retry}>আবার চেষ্টা করুন</button>}
+    <span>{message ?? (kind === "loading" ? "Loading…" : kind === "empty" ? "No records found." : "The data could not be loaded.")}</span>
+    {retry && <button className="aud-button secondary" onClick={retry}>Try again</button>}
   </div>;
 }
 function Badge({ value }: { value: any }) {
@@ -68,7 +68,7 @@ function Badge({ value }: { value: any }) {
     /FAILED|REJECTED|BLOCKED|CANCELLED|SUSPENDED/i.test(label) ? "bad" : "neutral";
   return <span className={`aud-badge ${cls}`}>{label}</span>;
 }
-function Table({ rows, columns, onOpen, empty = "কোনো রেকর্ড পাওয়া যায়নি।" }: {
+function Table({ rows, columns, onOpen, empty = "No records found." }: {
   rows: Row[]; columns: { key: string; label: string; render?: (row: Row) => ReactNode }[];
   onOpen?: (row: Row) => void; empty?: string;
 }) {
@@ -82,9 +82,9 @@ function Table({ rows, columns, onOpen, empty = "কোনো রেকর্ড
 function Pager({ pagination, page, setPage }: { pagination?: PageMeta; page: number; setPage: (page: number) => void }) {
   const pages = Math.max(1, pagination?.totalPages ?? 1);
   if (pages <= 1) return <div className="aud-page-meta">{pagination?.total !== undefined ? `${pagination.total} records` : ""}</div>;
-  return <div className="aud-pager"><span>পৃষ্ঠা {page} / {pages} · মোট {pagination?.total ?? "—"}টি</span><div>
-    <button className="aud-button secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft size={15}/> আগের</button>
-    <button className="aud-button secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>পরের <ChevronRight size={15}/></button>
+  return <div className="aud-pager"><span>Page {page} / {pages} · total {pagination?.total ?? "—"}</span><div>
+    <button className="aud-button secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft size={15}/> Previous</button>
+    <button className="aud-button secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next <ChevronRight size={15}/></button>
   </div></div>;
 }
 function FilterForm({ children, onSubmit, onReset }: { children: ReactNode; onSubmit: (event: FormEvent) => void; onReset: () => void }) {
@@ -166,7 +166,7 @@ export function AuditorDashboardPage() {
     {error && <State kind="error" message={errorMessage(error)} retry={() => { void logs.refetch(); void txns.refetch(); void approvals.refetch(); void fx.refetch(); }}/>}
     <TrendCharts/>
     <div className="aud-dashboard-grid">
-      <Panel title="Recent audit activity" subtitle="Latest records returned by the audit-log endpoint" action={<Link className="aud-text-link" to="/auditor/audit-logs">View all <ArrowRight size={14}/></Link>}>
+      <Panel title="Recent audit activity" subtitle="The latest audit records" action={<Link className="aud-text-link" to="/auditor/audit-logs">View all <ArrowRight size={14}/></Link>}>
         <Table rows={recentLogs.slice(0, 5)} columns={[
           { key: "action", label: "Action" }, { key: "entityType", label: "Entity" },
           { key: "user", label: "User", render: r => text(r.user?.name ?? r.user?.email) },
@@ -208,7 +208,7 @@ export function AuditorTransactionsPage() {
   const [selected, setSelected] = useState("");
   const detail = useAuditorRecord("transaction-detail", `/auditor/transactions/${selected}`, !!selected);
   return <section className="portal-content aud-content">
-    <Heading title="Transaction Review" subtitle="Read-only transaction register with strict backend-supported filters and record inspection."/>
+    <Heading title="Transaction Review" subtitle="Read-only list of transactions with filters. Open a row to see the full record."/>
     <Panel title="Transaction register" subtitle="Filter using the exact enum values accepted by the API.">
       <FilterForm onSubmit={e => { f.apply(e); setPage(1); }} onReset={() => { f.reset(); setPage(1); }}>
         <Field label="Status"><select value={f.draft.status} onChange={e => f.update("status", e.target.value)}><option value="">All statuses</option>{["PENDING","PROCESSING","COMPLETED","FAILED","CANCELLED","REFUNDED"].map(v=><option key={v}>{v}</option>)}</select></Field>
@@ -252,7 +252,7 @@ export function AuditorAccountActivityPage() {
         <Field label="Account ID (UUID)"><input value={accountId} onChange={e => setAccountId(e.target.value)} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"/></Field>
         <button className="aud-button primary" type="submit" disabled={!accountId.trim()}><Search size={15}/> Load account activity</button>
       </form>
-      {submittedId && !validId && <p className="aud-inline-error">সঠিক UUID format-এর Account ID দিন।</p>}
+      {submittedId && !validId && <p className="aud-inline-error">Enter a valid account ID (UUID).</p>}
       {validId && query.isLoading && <State kind="loading"/>}
       {validId && query.error && <State kind="error" message={errorMessage(query.error)} retry={() => void query.refetch()}/>}
       {validId && account && <>

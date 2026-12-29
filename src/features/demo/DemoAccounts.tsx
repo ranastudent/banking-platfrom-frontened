@@ -35,8 +35,8 @@ export function DemoAccounts({ busy, onSelect }: { busy: boolean; onSelect: (ema
         </div>
       ))}
       <details>
-        <summary>Show emails and password</summary>
-        <ul>{demo.accounts.map((account) => <li key={account.key}>{account.email}</li>)}</ul>
+        <summary>Show emails, password and account numbers</summary>
+        <ul>{demo.accounts.map((account) => <li key={account.key}>{account.email}{account.accountNumber && <> · account <code>{account.accountNumber}</code></>}</li>)}</ul>
         <p>Password for all demo accounts: <code>{demo.password}</code></p>
       </details>
     </section>

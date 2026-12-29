@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { api } from "../../../lib/api/apiClient";
 import { unwrapApiData } from "../../../lib/api/apiTypes";
 import { normalizeApiError } from "../../../lib/api/apiError";
+import { ConfirmDecision, type PendingDecision } from "../../../components/shared/ConfirmDecision";
 
 type Rate = {
   id: string; baseCurrency: string; quoteCurrency: string; rate: string; buyRate?: string | null; sellRate?: string | null;
@@ -22,6 +23,7 @@ const emptyForm = { baseCurrency: "USD", quoteCurrency: "BDT", rate: "", buyRate
 export function AdminExchangeRatesPage() {
   const queryClient = useQueryClient();
   const [form, setForm] = useState(emptyForm);
+  const [confirming, setConfirming] = useState<PendingDecision | null>(null);
   // One key per distinct request: a double click or network retry cannot create two.
   const [key, setKey] = useState(() => crypto.randomUUID());
   const set = (name: keyof typeof emptyForm, value: string) => {
@@ -80,7 +82,7 @@ export function AdminExchangeRatesPage() {
     },
     onSuccess: (_data, { decision }) => toast.success(decision === "APPROVED" ? "Rate is now approved." : "Request closed without changes."),
     onError: (error) => toast.error(errorText(error)),
-    onSettled: refresh,
+    onSettled: async () => { setConfirming(null); await refresh(); },
   });
 
   return (
@@ -129,12 +131,12 @@ export function AdminExchangeRatesPage() {
                       <td>{row.requestedBy?.name}<br /><small>{row.requestedBy?.email}</small></td>
                       <td>
                         {row.canApprove && (
-                          <><button className="btn btn-primary btn-sm" disabled={decide.isPending} onClick={() => decide.mutate({ id: row.id, decision: "APPROVED" })}>Approve</button>{" "}
-                            <button className="btn btn-secondary btn-sm" disabled={decide.isPending} onClick={() => decide.mutate({ id: row.id, decision: "REJECTED" })}>Reject</button></>
+                          <><button className="btn btn-primary btn-sm" disabled={decide.isPending} onClick={() => setConfirming({ id: row.id, decision: "APPROVED", summary: `${row.baseCurrency}/${row.quoteCurrency} ${numberText(row.rate)}` })}>Approve</button>{" "}
+                            <button className="btn btn-secondary btn-sm" disabled={decide.isPending} onClick={() => setConfirming({ id: row.id, decision: "REJECTED", summary: `${row.baseCurrency}/${row.quoteCurrency} ${numberText(row.rate)}` })}>Reject</button></>
                         )}
                         {!row.canApprove && (
                           <><small>{row.canReject ? "Waiting for another admin" : "Waiting for a super admin"}</small>{" "}
-                            {row.canReject && <button className="btn btn-secondary btn-sm" disabled={decide.isPending} onClick={() => decide.mutate({ id: row.id, decision: "REJECTED" })}>Cancel</button>}</>
+                            {row.canReject && <button className="btn btn-secondary btn-sm" disabled={decide.isPending} onClick={() => setConfirming({ id: row.id, decision: "REJECTED", summary: `${row.baseCurrency}/${row.quoteCurrency} ${numberText(row.rate)}`, cancel: true })}>Cancel</button>}</>
                         )}
                       </td>
                     </tr>
@@ -172,6 +174,8 @@ export function AdminExchangeRatesPage() {
           </div>
         )}
       </article>
+      <ConfirmDecision pending={confirming} busy={decide.isPending} close={() => setConfirming(null)}
+        onConfirm={(item) => decide.mutate({ id: item.id, decision: item.decision })} />
     </section>
   );
 }

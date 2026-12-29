@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { api } from "../../../lib/api/apiClient";
 import { unwrapApiData } from "../../../lib/api/apiTypes";
 import { normalizeApiError } from "../../../lib/api/apiError";
+import { ConfirmDecision, type PendingDecision } from "../../../components/shared/ConfirmDecision";
 
 type Reserve = { id: string; currencyCode: string; availableReserve: string; lockedReserve: string; updatedAt: string };
 type Adjustment = {
@@ -23,6 +24,7 @@ const dateText = (value?: string | null) => (value ? new Date(value).toLocaleStr
 export function AdminReservesPage() {
   const queryClient = useQueryClient();
   const [currency, setCurrency] = useState("BDT");
+  const [confirming, setConfirming] = useState<PendingDecision | null>(null);
   const [amount, setAmount] = useState("");
   const [direction, setDirection] = useState("INCREASE");
   const [reason, setReason] = useState("");
@@ -70,7 +72,7 @@ export function AdminReservesPage() {
     },
     onSuccess: (_data, { decision }) => toast.success(decision === "APPROVED" ? "Reserve updated." : "Request closed without changes."),
     onError: (error) => toast.error(errorText(error)),
-    onSettled: refresh,
+    onSettled: async () => { setConfirming(null); await refresh(); },
   });
 
   return (
@@ -112,7 +114,7 @@ export function AdminReservesPage() {
         <article className="portal-card p7-panel">
           <div className="p7-panel-head"><div><h2>Request an adjustment</h2><p>The balance changes only after approval.</p></div></div>
           <form className="p7-form-grid one-col" onSubmit={(event) => { event.preventDefault(); if (sending.current) return; sending.current = true; submit.mutate(); }}>
-            <label>Currency code<input value={currency} maxLength={3} required onChange={(e) => edit(setCurrency)(e.target.value.toUpperCase())} /></label>
+            <label>Currency<select value={currency} required onChange={(e) => edit(setCurrency)(e.target.value)}>{(reserves.data?.reserves.length ? reserves.data.reserves.map((r) => r.currencyCode) : [currency]).map((code) => <option key={code} value={code}>{code}</option>)}</select></label>
             <label>Amount<input type="number" min="0.00000001" step="any" value={amount} required onChange={(e) => edit(setAmount)(e.target.value)} /></label>
             <label>Direction<select value={direction} onChange={(e) => edit(setDirection)(e.target.value)}><option>INCREASE</option><option>DECREASE</option></select></label>
             <label>Reason<textarea value={reason} required minLength={3} maxLength={500} onChange={(e) => edit(setReason)(e.target.value)} /></label>
@@ -143,12 +145,12 @@ export function AdminReservesPage() {
                       <td>{dateText(row.createdAt)}</td>
                       <td>
                         {row.canApprove && (
-                          <><button className="btn btn-primary btn-sm" disabled={decide.isPending} onClick={() => decide.mutate({ id: row.id, decision: "APPROVED" })}>Approve</button>{" "}
-                            <button className="btn btn-secondary btn-sm" disabled={decide.isPending} onClick={() => decide.mutate({ id: row.id, decision: "REJECTED" })}>Reject</button></>
+                          <><button className="btn btn-primary btn-sm" disabled={decide.isPending} onClick={() => setConfirming({ id: row.id, decision: "APPROVED", summary: `${row.direction} ${Number(row.amount).toLocaleString()} ${row.currencyCode}` })}>Approve</button>{" "}
+                            <button className="btn btn-secondary btn-sm" disabled={decide.isPending} onClick={() => setConfirming({ id: row.id, decision: "REJECTED", summary: `${row.direction} ${Number(row.amount).toLocaleString()} ${row.currencyCode}` })}>Reject</button></>
                         )}
                         {!row.canApprove && (
                           <><small>{row.canReject ? "Waiting for another admin" : "Waiting for a super admin"}</small>{" "}
-                            {row.canReject && <button className="btn btn-secondary btn-sm" disabled={decide.isPending} onClick={() => decide.mutate({ id: row.id, decision: "REJECTED" })}>Cancel</button>}</>
+                            {row.canReject && <button className="btn btn-secondary btn-sm" disabled={decide.isPending} onClick={() => setConfirming({ id: row.id, decision: "REJECTED", summary: `${row.direction} ${Number(row.amount).toLocaleString()} ${row.currencyCode}`, cancel: true })}>Cancel</button>}</>
                         )}
                       </td>
                     </tr>
@@ -159,6 +161,8 @@ export function AdminReservesPage() {
           </div>
         )}
       </article>
+      <ConfirmDecision pending={confirming} busy={decide.isPending} close={() => setConfirming(null)}
+        onConfirm={(item) => decide.mutate({ id: item.id, decision: item.decision })} />
     </section>
   );
 }

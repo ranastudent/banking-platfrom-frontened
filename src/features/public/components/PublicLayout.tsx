@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { Landmark, Moon, Sun, Menu, X } from "lucide-react";
 import { useTheme } from "../../../app/providers/ThemeProvider";
+import { LanguageToggle } from "../../../components/shared/LanguageToggle";
 
 export function PublicLayout() {
   const { theme, toggleTheme } = useTheme();
@@ -24,6 +25,7 @@ export function PublicLayout() {
         <button className="mobile-nav-toggle" type="button" onClick={() => setMenuOpen((open) => !open)} aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={menuOpen} aria-controls="public-navigation">
           {menuOpen ? <X size={19} /> : <Menu size={19} />}
         </button>
+        <LanguageToggle />
         <button className="theme-switch" onClick={toggleTheme} aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}>
           {theme === "light" ? <Moon size={17} /> : <Sun size={17} />}
           <span>{theme === "light" ? "Dark" : "Light"} theme</span>

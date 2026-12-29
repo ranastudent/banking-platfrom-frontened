@@ -47,6 +47,11 @@ export const authApi = {
   async me(): Promise<AuthUser> {
     return unwrap<AuthUser>(await api.get("/auth/me"));
   },
+
+  /** Full profile, including name and whether a staff member is a super admin. */
+  async profile(): Promise<AuthUser> {
+    return unwrap<AuthUser>(await api.get("/users/me"));
+  },
   async logout(): Promise<void> {
     const refreshToken = tokenStorage.getRefreshToken();
     try {

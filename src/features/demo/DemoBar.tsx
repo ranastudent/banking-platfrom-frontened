@@ -5,6 +5,7 @@ import { useAuth } from "../../app/providers/AuthProvider";
 import { demoApi, demoEmailStore } from "./demoApi";
 import { tokenStorage } from "../../lib/api/tokenStorage";
 import { useDemoAccounts } from "./useDemo";
+import { t } from "../../i18n/translator";
 
 /** Notice and on-screen inbox. Renders nothing unless the server is in demo mode. */
 export function DemoBar() {
@@ -20,7 +21,7 @@ export function DemoBar() {
   useEffect(() => demoEmailStore.subscribe(setChosen), []);
 
   const reset = async () => {
-    if (!window.confirm("Reset the demo? Every change made by visitors is removed and you are signed out.")) return;
+    if (!window.confirm(t("Reset the demo? Every change made by visitors is removed and you are signed out."))) return;
     setResetting(true);
     setResetError("");
     try {
@@ -91,7 +92,7 @@ export function DemoBar() {
             </section>
           )}
           <button type="button" className="demo-inbox-button" onClick={() => setOpen((value) => !value)} aria-expanded={open}>
-            <Inbox size={18} /> Demo inbox
+            <Inbox size={18} /> {open ? "Hide demo inbox" : "Show demo inbox"}
           </button>
         </div>
       )}

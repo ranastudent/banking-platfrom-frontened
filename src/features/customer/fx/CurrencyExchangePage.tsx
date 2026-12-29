@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "../../../lib/api/apiClient";
 import { unwrapApiData } from "../../../lib/api/apiTypes";
+import { useCodeDestination } from "../../demo/useDemo";
 import { normalizeApiError } from "../../../lib/api/apiError";
 
 type Account = { id: string; accountNumber: string; status: string; balances?: { currencyCode: string; availableBalance: string }[] };
@@ -29,6 +30,7 @@ const sourceFor = (target: string, rate: string, decimals = 2) => {
 
 export function CurrencyExchangePage() {
   const queryClient = useQueryClient();
+  const codeDestination = useCodeDestination();
   const accounts = useQuery({
     queryKey: ["customer", "accounts"],
     queryFn: async () => unwrapApiData<{ accounts: Account[] }>(await api.get("/accounts")).accounts,
@@ -88,7 +90,7 @@ export function CurrencyExchangePage() {
 
   const sendOtp = useMutation({
     mutationFn: async () => api.post("/fx/exchange/otp/request", exchangeBody()),
-    onSuccess: () => { setOtpSent(true); toast.success("Code sent to your email."); },
+    onSuccess: (response) => { setOtpSent(true); toast.success((response.data as { data?: { message?: string } })?.data?.message ?? `Code sent to ${codeDestination}.`); },
     onError: (error) => toast.error(errorText(error)),
   });
   const exchange = useMutation({

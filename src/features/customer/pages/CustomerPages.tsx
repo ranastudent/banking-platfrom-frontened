@@ -17,6 +17,8 @@ import type {
   CustomerFxRequest,
 } from "../customer.types";
 import { useAuth } from "../../../app/providers/AuthProvider";
+import { useCodeDestination, useDemoAccounts } from "../../demo/useDemo";
+import { useLanguage } from "../../../i18n/language";
 import { toast } from "sonner";
 import { Activity, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Bell, Check, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, Clock, CreditCard, FileText, LockKeyhole, MessageSquare, RefreshCw, Search, ShieldAlert, ShieldCheck, UserRound, Wallet } from "lucide-react";
 
@@ -102,6 +104,7 @@ export function TransactionDetailsPage() {
 
 function MoneyMovementPage({mode}:{mode:"deposit"|"withdrawal"}) {
  const accounts=useAccounts();
+ const codeDestination=useCodeDestination();
  const qc=useQueryClient();
  const [accountId,setAccountId]=useState("");
  const [amount,setAmount]=useState("");
@@ -160,11 +163,11 @@ function MoneyMovementPage({mode}:{mode:"deposit"|"withdrawal"}) {
  });
  const otpMutation=useMutation({
    mutationFn:async()=>unwrap(await api.post(`/accounts/${accountId}/withdrawals/otp/request`,{amount,currency:currency.toUpperCase()})),
-   onSuccess:()=>{
+   onSuccess:(result:any)=>{
      setOtp("");
      setOtpSent(true);
      setCooldown(60);
-     toast.success("OTP sent to your registered email. It expires in 5 minutes.");
+     toast.success(result?.message ?? `OTP sent to ${codeDestination}. It expires in 5 minutes.`);
    },
    onError:e=>toast.error(errorMessage(e)),
  });
@@ -212,7 +215,7 @@ function MoneyMovementPage({mode}:{mode:"deposit"|"withdrawal"}) {
          <div className="p6-info-box"><ShieldCheck size={16}/> This portfolio app uses test data only. Verify the selected account and amount before submitting.</div>
          {mode==="withdrawal"&&<>
            <button type="button" className="btn btn-secondary" disabled={!canSubmit||otpMutation.isPending||mutation.isPending||cooldown>0} onClick={()=>otpMutation.mutate()}>
-             {otpMutation.isPending?"Sending OTP…":cooldown>0?`Resend OTP in ${cooldown}s`:otpSent?"Resend OTP":"Send OTP to my email"}
+             {otpMutation.isPending?"Sending OTP…":cooldown>0?`Resend OTP in ${cooldown}s`:otpSent?"Resend OTP":"Send OTP"}
            </button>
            {otpSent&&<label>OTP
              <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6-digit code" value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,""))}/>
@@ -235,7 +238,7 @@ function MoneyMovementPage({mode}:{mode:"deposit"|"withdrawal"}) {
        <ol className="p6-steps">
          <li>Choose one of your accounts.</li>
          <li>Enter a positive amount and the account currency.</li>
-         {mode==="withdrawal"&&<li>Request an OTP and enter the code sent to your email.</li>}
+         {mode==="withdrawal"&&<li>Request an OTP and enter the code sent to {codeDestination}.</li>}
          <li>Submit once and review the transaction reference.</li>
          {mode==="withdrawal"
            ? <li>The amount moves from available balance to locked balance while admin review is pending.</li>
@@ -253,6 +256,11 @@ export function WithdrawalPage(){return <MoneyMovementPage mode="withdrawal"/>}
 
 export function TransferPage() {
   const accounts = useAccounts();
+  const codeDestination = useCodeDestination();
+  const { user } = useAuth();
+  // In the demo, the other sample customers are offered as recipients.
+  const demoRecipients = (useDemoAccounts().data?.accounts ?? [])
+    .filter((account) => account.role === "CUSTOMER" && account.accountNumber && account.email !== String(user?.email ?? "").toLowerCase());
   const [searchParams, setSearchParams] = useSearchParams();
   const beneficiaries = useQuery<CustomerBeneficiary[]>({
     queryKey: ["beneficiaries"],
@@ -375,7 +383,7 @@ export function TransferPage() {
       setOtpStep(true);
       setOtp("");
       setCooldown(60);
-      toast.success(result.message || "Transfer verification code sent to your registered email.");
+      toast.success(result.message || `Transfer verification code sent to ${codeDestination}.`);
     },
     onError: (error) => toast.error(errorMessage(error)),
   });
@@ -411,7 +419,7 @@ export function TransferPage() {
       setOtpStep(true);
       setOtp("");
       setCooldown(60);
-      toast.success(result.message || "External transfer OTP sent to your registered email.");
+      toast.success(result.message || `External transfer OTP sent to ${codeDestination}.`);
     },
     onError: (error) => toast.error(errorMessage(error)),
   });
@@ -542,6 +550,17 @@ export function TransferPage() {
                     placeholder="Recipient account number" />
                   <small>Use the recipient’s customer-facing account number, not a database UUID.</small>
                 </label>
+                {demoRecipients.length > 0 && (
+                  <div className="demo-recipients">
+                    <span>Demo customers:</span>
+                    {demoRecipients.map((account) => (
+                      <button key={account.key} type="button" className="btn btn-secondary btn-sm" disabled={formLocked}
+                        onClick={() => { setReceiver(account.accountNumber ?? ""); resetVerification(); }}>
+                        {account.name} · {account.accountNumber}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {(beneficiaries.data ?? []).some((item) => item.beneficiaryType === "INTERNAL" && item.provider === "INTERNAL" && item.status === "ACTIVE") && (
                   <label>
                     Saved internal beneficiary
@@ -630,7 +649,7 @@ export function TransferPage() {
             {otpStep && (
               <div className="p6-otp-panel">
                 <h3>Email verification</h3>
-                <p>Enter the 6-digit code sent to your registered email. It expires in 5 minutes and is bound to these transfer details.</p>
+                <p>Enter the 6-digit code sent to {codeDestination}. It expires in 5 minutes and is bound to these transfer details.</p>
                 <label>6-digit OTP
                   <input autoFocus required inputMode="numeric" autoComplete="one-time-code" maxLength={6}
                     pattern="^\d{6}$" value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))}
@@ -1015,6 +1034,8 @@ export function DecisionExplanationsPage() {
   const [confirmationNote, setConfirmationNote] = useState("");
   const [appealReason, setAppealReason] = useState("");
   const [appealDescription, setAppealDescription] = useState("");
+  // The server writes these explanations itself, in English or Bengali.
+  const locale = useLanguage();
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [showAppeal, setShowAppeal] = useState(false);
   const [confirmationChoice, setConfirmationChoice] = useState<"INITIATED" | "NOT_INITIATED">("INITIATED");
@@ -1025,10 +1046,10 @@ export function DecisionExplanationsPage() {
     queryFn: async () => unwrap<DecisionSummary>(await api.get("/customer/decision-explanations/summary")),
   });
   const decisions = useQuery<DecisionRecord[]>({
-    queryKey: ["customer", "decision-center", "list", filters],
+    queryKey: ["customer", "decision-center", "list", filters, locale],
     queryFn: async () => unwrap<DecisionRecord[]>(await api.get("/customer/decision-explanations/me", {
       params: {
-        page: 1, limit: 50, locale: "en", sort: "desc",
+        page: 1, limit: 50, locale, sort: "desc",
         ...(filters.search.trim() ? { search: filters.search.trim() } : {}),
         ...(filters.decision ? { decision: filters.decision } : {}),
         ...(filters.status ? { status: filters.status } : {}),
@@ -1040,14 +1061,14 @@ export function DecisionExplanationsPage() {
   const active = rows.find((item) => item.publicReference === activeReference) ?? null;
 
   const detail = useQuery<DecisionRecord>({
-    queryKey: ["customer", "decision-center", "detail", activeReference],
+    queryKey: ["customer", "decision-center", "detail", activeReference, locale],
     enabled: Boolean(activeReference),
-    queryFn: async () => unwrap<DecisionRecord>(await api.get(`/customer/decision-explanations/${encodeURIComponent(activeReference)}`, { params: { locale: "en" } })),
+    queryFn: async () => unwrap<DecisionRecord>(await api.get(`/customer/decision-explanations/${encodeURIComponent(activeReference)}`, { params: { locale } })),
   });
   const timeline = useQuery<DecisionTimelineEvent[]>({
-    queryKey: ["customer", "decision-center", "timeline", activeReference],
+    queryKey: ["customer", "decision-center", "timeline", activeReference, locale],
     enabled: Boolean(activeReference),
-    queryFn: async () => unwrap<DecisionTimelineEvent[]>(await api.get(`/customer/decision-explanations/${encodeURIComponent(activeReference)}/timeline`, { params: { locale: "en" } })),
+    queryFn: async () => unwrap<DecisionTimelineEvent[]>(await api.get(`/customer/decision-explanations/${encodeURIComponent(activeReference)}/timeline`, { params: { locale } })),
   });
   const impact = useQuery<AnyRecord>({
     queryKey: ["customer", "decision-center", "impact", activeReference],

@@ -17,12 +17,17 @@ type AuthContextValue = {
 };
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
+/** The sign-in answer has only the basics; the profile adds name and super admin. */
+const withProfile = async (basic: AuthUser): Promise<AuthUser> => {
+  try { return { ...basic, ...(await authApi.profile()) }; } catch { return basic; }
+};
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isInitializing, setIsInitializing] = useState(true);
 
   const refreshUser = useCallback(async () => {
-    const current = await authApi.me();
+    const current = await withProfile(await authApi.me());
     setUser(current);
   }, []);
 
@@ -34,7 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
       try {
-        const current = await authApi.me();
+        const current = await withProfile(await authApi.me());
         if (active) setUser(current);
       } catch {
         if (active) setUser(null);
@@ -54,13 +59,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (payload: LoginPayload) => {
     const result = await authApi.login(payload);
     if ("otpRequired" in result) return result;
-    setUser(result.user);
-    return result.user;
+    const full = await withProfile(result.user);
+    setUser(full);
+    return full;
   }, []);
   const verifyLoginOtp = useCallback(async (challengeId: string, otp: string) => {
     const result = await authApi.verifyLoginOtp(challengeId, otp);
-    setUser(result.user);
-    return result.user;
+    const full = await withProfile(result.user);
+    setUser(full);
+    return full;
   }, []);
   const register = useCallback((payload: RegisterPayload) => authApi.register(payload), []);
   const verifyEmail = useCallback((payload: VerifyEmailPayload) => authApi.verifyEmail(payload), []);
