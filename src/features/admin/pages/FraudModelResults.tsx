@@ -5,7 +5,8 @@ import { errorText, money, unwrap, when, type Row } from "../../risk/shared";
 
 const share = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "0%");
 const score = (value: number) => (value < 0.001 ? "<0.001" : value.toFixed(3));
-const REASONS: Record<string, string> = {
+/** Plain words for the model's top features ("amount_ratio_24h" → "Larger than recent ones"). */
+export const REASONS: Record<string, string> = {
   amount_log: "Amount", txn_count_1h: "Many in one hour", amount_sum_1h: "Money moved in one hour",
   txn_count_24h: "Many in 24 hours", amount_ratio_24h: "Larger than recent ones", night: "Night time",
   seconds_since_last: "Soon after the last one",

@@ -1,3 +1,4 @@
+import { REASONS } from "../admin/pages/FraudModelResults";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
@@ -69,6 +70,7 @@ export function RiskReviewsPage() {
               </div>
             </div>
             <Factors reasons={item.reasons} />
+            {item.modelScore && <ModelScore score={item.modelScore} />}
             {item.recommendations?.map((r: Row) => (
               <p key={r.id} className="risk-line">Analyst <strong>{r.analyst.name}</strong> recommends <Badge value={r.recommendation} /> — {r.comment} <span className="muted">({when(r.createdAt)})</span></p>
             ))}
@@ -102,5 +104,18 @@ export function RiskReviewsPage() {
       )}
       {freeze && <FreezeDialog accountNumber={freeze} close={() => setFreeze("")} />}
     </section>
+  );
+}
+
+/** The fraud model runs in shadow mode: its score is shown for comparison and decides nothing. */
+function ModelScore({ score }: { score: Row }) {
+  const reasons = (score.reasons ?? []).map((r: Row) => REASONS[r.feature] ?? r.feature).filter(Boolean);
+  return (
+    <p className="risk-line" data-testid="model-score">
+      Fraud model ({score.modelName}): <strong>{Number(score.probability).toFixed(3)}</strong>{" "}
+      <Badge value={score.flagged ? "FLAGGED" : "PASSED"} />
+      {reasons.length > 0 && <> · {reasons.join(", ")}</>}
+      <span className="muted"> · for comparison only; the decision is yours</span>
+    </p>
   );
 }

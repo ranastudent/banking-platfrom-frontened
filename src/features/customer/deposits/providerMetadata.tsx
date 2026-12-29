@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import type { DepositMethod, DepositProvider } from "./depositApi";
 
 export const depositProviderLabel = (provider: DepositProvider, method?: DepositMethod): string => {
-  if (method?.displayName) return method.displayName;
+  // A display name that is only the code again ("PAYPAL") reads worse than our own.
+  if (method?.displayName && method.displayName !== provider) return method.displayName;
   const labels: Record<string, string> = {
     BKASH: "bKash",
     NAGAD: "Nagad",

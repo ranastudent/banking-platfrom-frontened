@@ -20,7 +20,7 @@ export function DemoAccounts({ busy, onSelect }: { busy: boolean; onSelect: (ema
   return (
     <section className="demo-accounts" aria-label="Demo accounts">
       <h3>Explore the demo</h3>
-      <p>Pick a role to sign in. Staff are asked for a code, which appears in the demo inbox.</p>
+      <p>Pick a role to sign in. Staff (and customers who turn on sign-in codes) are asked for a code, which appears in the demo inbox.</p>
       {GROUPS.map((group) => (
         <div key={group.title} className="demo-group">
           <div><strong>{group.title}</strong><small>{group.about}</small></div>

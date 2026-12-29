@@ -1,3 +1,4 @@
+import { humanize } from "../../../lib/utils/labels";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -18,7 +19,8 @@ type FxRequest = {
 
 const PURPOSES = ["TRAVEL", "EDUCATION", "MEDICAL", "BUSINESS", "FAMILY_SUPPORT", "OTHER"];
 const errorText = (error: unknown) => normalizeApiError(error).message;
-const words = (value: string) => value.replaceAll("_", " ");
+// "FAMILY_SUPPORT" → "Family support"
+const words = (value: string) => humanize(value);
 const money = (value: string | number) => Number(value).toLocaleString(undefined, { maximumFractionDigits: 8 });
 const positive = (value: string) => /^\d+(\.\d{1,8})?$/.test(value) && Number(value) > 0;
 
@@ -199,7 +201,7 @@ export function CurrencyExchangePage() {
               </label>
             )}
             <div className="button-row">
-              <button type="button" className="btn btn-secondary" disabled={blocked || sendOtp.isPending} onClick={() => sendOtp.mutate()}>{otpSent ? "Resend OTP" : "Send OTP to my email"}</button>
+              <button type="button" className="btn btn-secondary" disabled={blocked || sendOtp.isPending} onClick={() => sendOtp.mutate()}>{otpSent ? "Resend OTP" : "Send OTP"}</button>
               <button className="btn btn-primary" disabled={blocked || !/^\d{6}$/.test(otp) || exchange.isPending}>{exchange.isPending ? "Exchanging…" : "Exchange"}</button>
             </div>
           </form>

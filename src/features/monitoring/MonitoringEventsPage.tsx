@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isSourceCode, sourceName } from "../../lib/utils/labels";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { RefreshCw, Search } from "lucide-react";
@@ -12,7 +13,7 @@ const TYPES = ["COMPLETED", "ON_HOLD", "FAILED", "CANCELLED", "REJECTED", "REFUN
 const unwrap = (r: any) => r?.data?.data ?? r?.data;
 const errorText = (e: any) => e?.response?.data?.error?.message ?? e?.response?.data?.message ?? e?.message ?? "Request failed.";
 const when = (v?: string) => (v ? new Date(v).toLocaleString() : "—");
-const label = (v?: string) => String(v ?? "—").replaceAll("_", " ");
+const label = (v?: string) => (isSourceCode(v) ? sourceName(v) : String(v ?? "—").replaceAll("_", " "));
 const amountOf = (e: Row) => {
   const value = e.transaction?.amount ?? e.payload?.amount;
   const currency = e.transaction?.currencyCode ?? e.payload?.currencyCode ?? "";

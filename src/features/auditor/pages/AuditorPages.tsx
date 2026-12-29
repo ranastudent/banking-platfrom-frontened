@@ -1,3 +1,5 @@
+import { CustomerPicker } from "../../../components/staff/CustomerPicker";
+import { providerName } from "../../../lib/utils/labels";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -5,7 +7,7 @@ import { api } from "../../../lib/api/apiClient";
 import { TrendCharts } from "../../oversight/TrendCharts";
 import {
   AlertCircle, ArrowDownUp, ArrowRight, BadgeCheck, ChevronLeft, ChevronRight,
-  CircleDollarSign, ClipboardList, Filter, RefreshCw, Search, ShieldCheck, Wallet, X,
+  CircleDollarSign, ClipboardList, Filter, RefreshCw, ShieldCheck, Wallet, X,
 } from "lucide-react";
 
 type Row = Record<string, any>;
@@ -81,7 +83,7 @@ function Table({ rows, columns, onOpen, empty = "No records found." }: {
 }
 function Pager({ pagination, page, setPage }: { pagination?: PageMeta; page: number; setPage: (page: number) => void }) {
   const pages = Math.max(1, pagination?.totalPages ?? 1);
-  if (pages <= 1) return <div className="aud-page-meta">{pagination?.total !== undefined ? `${pagination.total} records` : ""}</div>;
+  if (pages <= 1) return <div className="aud-page-meta">{pagination?.total !== undefined ? `Records: ${pagination.total}` : ""}</div>;
   return <div className="aud-pager"><span>Page {page} / {pages} · total {pagination?.total ?? "—"}</span><div>
     <button className="aud-button secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft size={15}/> Previous</button>
     <button className="aud-button secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next <ChevronRight size={15}/></button>
@@ -209,15 +211,15 @@ export function AuditorTransactionsPage() {
   const detail = useAuditorRecord("transaction-detail", `/auditor/transactions/${selected}`, !!selected);
   return <section className="portal-content aud-content">
     <Heading title="Transaction Review" subtitle="Read-only list of transactions with filters. Open a row to see the full record."/>
-    <Panel title="Transaction register" subtitle="Filter using the exact enum values accepted by the API.">
+    <Panel title="Transaction register" subtitle="Narrow the list with the filters below.">
       <FilterForm onSubmit={e => { f.apply(e); setPage(1); }} onReset={() => { f.reset(); setPage(1); }}>
         <Field label="Status"><select value={f.draft.status} onChange={e => f.update("status", e.target.value)}><option value="">All statuses</option>{["PENDING","PROCESSING","COMPLETED","FAILED","CANCELLED","REFUNDED"].map(v=><option key={v}>{v}</option>)}</select></Field>
         <Field label="Type"><select value={f.draft.type} onChange={e => f.update("type", e.target.value)}><option value="">All types</option>{["DEPOSIT","WITHDRAWAL","INTERNAL_TRANSFER","EXTERNAL_DEPOSIT","EXTERNAL_TRANSFER","FX_CONVERSION","REFUND"].map(v=><option key={v}>{v}</option>)}</select></Field>
-        <Field label="Provider"><select value={f.draft.provider} onChange={e => f.update("provider", e.target.value)}><option value="">All providers</option>{["INTERNAL","BKASH","NAGAD","ROCKET","STRIPE","PAYPAL","PAYONEER","WISE"].map(v=><option key={v}>{v}</option>)}</select></Field>
+        <Field label="Provider"><select value={f.draft.provider} onChange={e => f.update("provider", e.target.value)}><option value="">All providers</option>{["INTERNAL","BKASH","NAGAD","ROCKET","STRIPE","PAYPAL","PAYONEER","WISE"].map(v=><option key={v} value={v}>{providerName(v)}</option>)}</select></Field>
         <Field label="Currency code"><input maxLength={3} value={f.draft.currencyCode} onChange={e => f.update("currencyCode", e.target.value.toUpperCase())} placeholder="BDT"/></Field>
-        <Field label="User UUID"><input value={f.draft.userId} onChange={e => f.update("userId", e.target.value)} placeholder="User ID"/></Field>
-        <Field label="Source account UUID"><input value={f.draft.sourceAccountId} onChange={e => f.update("sourceAccountId", e.target.value)} placeholder="Account ID"/></Field>
-        <Field label="Destination account UUID"><input value={f.draft.destinationAccountId} onChange={e => f.update("destinationAccountId", e.target.value)} placeholder="Account ID"/></Field>
+        <IdPicker label="Customer" value={f.draft.userId} onChange={id => f.update("userId", id)}/>
+        <IdPicker label="From account" pick="account" value={f.draft.sourceAccountId} onChange={id => f.update("sourceAccountId", id)}/>
+        <IdPicker label="To account" pick="account" value={f.draft.destinationAccountId} onChange={id => f.update("destinationAccountId", id)}/>
       </FilterForm>
       {query.isLoading ? <State kind="loading"/> : query.error ? <State kind="error" message={errorMessage(query.error)} retry={() => void query.refetch()}/> :
         <Table rows={query.data?.rows ?? []} onOpen={r => setSelected(String(r.id))} columns={[
@@ -247,12 +249,11 @@ export function AuditorAccountActivityPage() {
   const transactions = activity.transactions ?? [];
   return <section className="portal-content aud-content">
     <Heading title="Account Activity" subtitle="Review account ownership, currency balances and related transaction history."/>
-    <Panel title="Find an account" subtitle="Enter a valid account UUID to retrieve its activity.">
+    <Panel title="Find an account" subtitle="Search by the owner's name, email, phone or the account number, then pick the account.">
       <form className="aud-lookup" onSubmit={e => { e.preventDefault(); setPage(1); setSubmittedId(accountId.trim()); }}>
-        <Field label="Account ID (UUID)"><input value={accountId} onChange={e => setAccountId(e.target.value)} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"/></Field>
-        <button className="aud-button primary" type="submit" disabled={!accountId.trim()}><Search size={15}/> Load account activity</button>
+        <IdPicker label="Account" pick="account" value={accountId} onChange={id => { setAccountId(id); setPage(1); setSubmittedId(id); }}/>
       </form>
-      {submittedId && !validId && <p className="aud-inline-error">Enter a valid account ID (UUID).</p>}
+      {submittedId && !validId && <p className="aud-inline-error">Pick an account from the list.</p>}
       {validId && query.isLoading && <State kind="loading"/>}
       {validId && query.error && <State kind="error" message={errorMessage(query.error)} retry={() => void query.refetch()}/>}
       {validId && account && <>
@@ -285,11 +286,11 @@ export function AuditorApprovalsPage() {
   const detail = useAuditorRecord("approval-detail", `/auditor/approvals/${selected}`, !!selected);
   return <section className="portal-content aud-content">
     <Heading title="Approval Records" subtitle="Review historical approval decisions and the linked FX request context. This workspace is read-only."/>
-    <Panel title="Approval register" subtitle="Filter by decision, reviewer UUID or request UUID.">
+    <Panel title="Approval register" subtitle="Filter by decision, or by the ids shown in an opened record.">
       <FilterForm onSubmit={e => { f.apply(e); setPage(1); }} onReset={() => { f.reset(); setPage(1); }}>
         <Field label="Decision"><select value={f.draft.decision} onChange={e => f.update("decision", e.target.value)}><option value="">All decisions</option>{["APPROVED","REJECTED","NEEDS_MORE_INFORMATION"].map(v=><option key={v}>{v}</option>)}</select></Field>
-        <Field label="Reviewer UUID"><input value={f.draft.reviewerId} onChange={e => f.update("reviewerId", e.target.value)} placeholder="Reviewer ID"/></Field>
-        <Field label="Request UUID"><input value={f.draft.requestId} onChange={e => f.update("requestId", e.target.value)} placeholder="Request ID"/></Field>
+        <Field label="Reviewer ID (from a record)"><input value={f.draft.reviewerId} onChange={e => f.update("reviewerId", e.target.value)} placeholder="Copy it from an opened record"/></Field>
+        <Field label="FX request ID (from a record)"><input value={f.draft.requestId} onChange={e => f.update("requestId", e.target.value)} placeholder="Copy it from an opened record"/></Field>
       </FilterForm>
       {query.isLoading ? <State kind="loading"/> : query.error ? <State kind="error" message={errorMessage(query.error)} retry={() => void query.refetch()}/> :
         <Table rows={query.data?.rows ?? []} onOpen={r => setSelected(String(r.id))} columns={[
@@ -316,8 +317,8 @@ export function AuditorFxRequestsPage() {
     <Panel title="FX request register" subtitle="This page is read-only; approval decisions are handled by authorized roles.">
       <FilterForm onSubmit={e => { f.apply(e); setPage(1); }} onReset={() => { f.reset(); setPage(1); }}>
         <Field label="Status"><select value={f.draft.status} onChange={e => f.update("status", e.target.value)}><option value="">All statuses</option>{["PENDING","APPROVED","REJECTED","NEEDS_MORE_INFORMATION","EXPIRED","CANCELLED"].map(v=><option key={v}>{v}</option>)}</select></Field>
-        <Field label="User UUID"><input value={f.draft.userId} onChange={e => f.update("userId", e.target.value)} placeholder="User ID"/></Field>
-        <Field label="Account UUID"><input value={f.draft.accountId} onChange={e => f.update("accountId", e.target.value)} placeholder="Account ID"/></Field>
+        <IdPicker label="Customer" value={f.draft.userId} onChange={id => f.update("userId", id)}/>
+        <IdPicker label="Account" pick="account" value={f.draft.accountId} onChange={id => f.update("accountId", id)}/>
         <Field label="Requested currency"><input maxLength={3} value={f.draft.requestedCurrency} onChange={e => f.update("requestedCurrency", e.target.value.toUpperCase())} placeholder="USD"/></Field>
       </FilterForm>
       {query.isLoading ? <State kind="loading"/> : query.error ? <State kind="error" message={errorMessage(query.error)} retry={() => void query.refetch()}/> :
@@ -392,4 +393,14 @@ export function AuditorCurrencyReservePage() {
       reserve: reserveDetail.data?.reserve ?? reserveDetail.data,
     }} loading={currencyDetail.isLoading || reserveDetail.isLoading} error={currencyDetail.error || reserveDetail.error} onClose={() => setSelectedCode("")}/>}
   </section>;
+}
+
+/** Fills a customer or account id from a name, email, phone or account number search. */
+function IdPicker({ label, pick = "customer", value, onChange }: { label: string; pick?: "customer" | "account"; value: string; onChange: (id: string) => void }) {
+  const [chosen, setChosen] = useState("");
+  return <CustomerPicker label={label} pick={pick} chosen={value ? chosen || value : undefined} onPick={picked => {
+    const id = pick === "account" ? picked?.account?.id : picked?.customer.id;
+    setChosen(!picked ? "" : pick === "account" ? `${picked.account?.accountNumber} · ${picked.customer.name}` : `${picked.customer.name} · ${picked.customer.email}`);
+    onChange(id ?? "");
+  }}/>;
 }

@@ -82,7 +82,7 @@ export function AdminWithdrawalsPage() {
         <div className="p7-panel-head">
           <div>
             <h2>{queue === "PENDING" ? "Waiting for approval" : "Waiting for payout"}</h2>
-            <p>{list.data ? `${list.data.pagination.total} records` : ""}</p>
+            <p>{list.data ? `Records: ${list.data.pagination.total}` : ""}</p>
           </div>
           <div>
             {(["PENDING", "PROCESSING"] as const).map((value) => (

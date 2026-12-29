@@ -18,8 +18,8 @@ On the sign-in page, click a role under **Explore the demo**, or type an email a
 | Customer | `tanvir@demo.example` | Second customer, to send money between |
 | Customer | `nusrat@demo.example` | Third customer |
 | Admin | `admin1@demo.example` | Approvals, users, currencies, exchange rates |
-| Admin | `admin2@demo.example` | Second approver for two-person approvals |
-| Super Admin | `superadmin@demo.example` | Highest approval level, staff overview |
+| Admin | `admin2@demo.example` | Second admin; approves the Super Admin's change requests |
+| Super Admin | `superadmin@demo.example` | Approves the admins' change requests and large held transfers; manages staff |
 | Risk Analyst | `analyst1@demo.example` | Fraud alerts, cases, held transfers |
 | Risk Analyst | `analyst2@demo.example` | Second analyst |
 | Support | `support1@demo.example` | Customer assistance |
@@ -27,7 +27,9 @@ On the sign-in page, click a role under **Explore the demo**, or type an email a
 | Auditor | `auditor1@demo.example` | Read-only records and audit log |
 | Auditor | `auditor2@demo.example` | Second auditor |
 
-Staff sign-in and money movements ask for a 6-digit code. For demo accounts it is not emailed: open **Demo inbox** at the bottom right and copy it from there.
+Staff sign-in and money movements ask for a 6-digit code (customers can turn it on for sign-in too). For demo accounts it is not emailed: open **Demo inbox** at the bottom right and copy it from there.
+
+New here? Follow the [guided tour](#guided-tour-for-recruiters-and-reviewers-about-15-minutes) below.
 
 Something to try: send money between two customers, then sign in as a Risk Analyst or Admin and review the held transfers.
 
@@ -36,6 +38,68 @@ Deposits work with a built-in payment simulator: choose bKash, Nagad, Rocket, ca
 Try anything, including staff and currency changes. **Reset demo** at the top restores the sample data; it also happens after 30 minutes without changes.
 
 These are public demo accounts with no real money. Please do not enter real personal information.
+
+## Guided tour for recruiters and reviewers (about 15 minutes)
+
+You need nothing but a browser. Everything below happens on the live demo with test money.
+
+**Before you start**
+
+- Open https://banking-platform-jm85.onrender.com. The site, the API and the fraud model run on free servers that sleep when idle, so the first page can take about a minute. After that it is quick.
+- Sign in with the role buttons under **Explore the demo** on the sign-in page. To switch role, sign out from the menu at the top right and pick another one.
+- When the site asks for a 6-digit code, open **Demo inbox** at the bottom right and copy it from there. Demo codes are never emailed.
+- The **বাংলা / English** button at the top switches the whole site between Bengali and English.
+- **Reset demo** at the top puts the sample data back. It also happens by itself after 30 minutes without changes, so feel free to try anything.
+
+### 1. Customer: Ayesha (about 4 minutes)
+
+1. **Dashboard and Accounts:** balances in BDT and USD and recent activity.
+2. **Deposit:** choose bKash, enter 1,000, confirm, then open the deposit and press **Simulate success**. The status becomes Settled and the balance goes up only then.
+3. **Transfer:** send 250 BDT to Tanvir. It completes at once.
+4. **Transfer again:** send 35,000 BDT to Nusrat. The risk rules hold it for review ("No money has been moved"). You will release it as an admin in step 3.
+5. **Withdrawal:** request 1,500 BDT. Press **Send OTP**, copy the code from the demo inbox, then submit. It waits for an admin.
+6. **Currency exchange:** exchange 20 USD to BDT at the live rate. Larger amounts need an **FX approval request**; send one for 50,000 BDT (purpose: Travel).
+7. **Profile & settings:** the shared demo password cannot be changed, but you can turn on **sign-in codes (two-step sign-in)**. Sign out and back in to see the extra step, then turn it off again.
+
+### 2. Risk Analyst: Analyst One (about 3 minutes)
+
+1. **Fraud Alerts:** the 35,000 transfer raised an alert with its risk factors and score.
+2. Press **Start a case**: assign it to yourself, set it to Investigating, add a note and a piece of evidence.
+3. In the case press **Request freeze** on the sender's account. Nothing is frozen yet: an admin has to approve it.
+
+### 3. Admin: Admin One (about 4 minutes)
+
+1. **Risk Reviews:** the held 35,000 transfer shows the rules' reasons and, next to them, the **fraud model's score** (for comparison only). Press **Release** and confirm. Transfers of 40,000 BDT and more say "Needs super admin approval".
+2. **Withdrawals:** approve Ayesha's 1,500, then mark it as paid.
+3. **FX Approvals:** approve the 50,000 BDT request.
+4. **Exchange Rates:** propose a new rate, for example EUR 131.75. It waits for a second person.
+5. **Users & Status:** choose a customer, request **Blocked** and write a reason. Nothing changes yet: it goes to **Change Approvals**.
+
+### 4. Super Admin (about 2 minutes)
+
+1. **Change Approvals:** approve Admin One's block request and the new exchange rate. The block now takes effect, and the reason is kept in the audit log.
+2. **Risk Reviews:** decide the 40,000 BDT transfer that only a super admin may decide.
+3. **Staff Management:** change a staff member's role. The owner's real email is masked for demo visitors.
+4. Unblock the customer again the same way (Admin Two can approve a Super Admin's request).
+
+### 5. Support and Auditor (about 2 minutes)
+
+1. **Support One → Customer Search:** find "Ayesha" by name, email or account number, open her transactions and **Record Help**. Forms find customers by name, email, phone or account number, so no internal ids are needed.
+2. As Support, open an admin address such as `/admin/users`: it shows **Access restricted**, and the API refuses it as well.
+3. **Auditor One:** every page is read only. Open **Audit Logs** to see who did what, including the actions above, and download them with **Export CSV**.
+
+### 6. The fraud model (1 minute)
+
+Sign in as an admin and open **Fraud Models**. A pre-trained model scores every outgoing transfer and withdrawal in **shadow mode**: it never holds money or contacts a customer. The page shows the scores, how often the model and the rules agree, and the cases where they disagree.
+
+### What this shows technically
+
+- **Money is handled safely:** a ledger, balance locks, idempotency keys, and database constraints against negative balances.
+- **Two-person approval** for exchange rates, reserves, currency changes, model deployment and blocking or unblocking users.
+- **Role-based access checked on the server**, with every staff read of customer data written to the audit log.
+- **A risk engine** that holds suspicious transfers, alongside a **machine learning model** in shadow mode, so both can be compared before trusting the model.
+- **Security:** sign-in codes for staff (optional for customers), password change that signs out every device, rate limiting and token revocation.
+- **Tests:** more than 1,550 automated backend tests run against a real PostgreSQL and Redis.
 
 ## Requirements
 - Node.js 22+
@@ -55,6 +119,15 @@ Configure `.env` with the backend **origin only**:
 VITE_API_BASE_URL=http://localhost:5000
 ```
 The shared API client appends `/api/v1`. Do not add `/api/v1` to this variable. Keep `.env`, `.env.e2e`, credentials, and tokens local; only `.env.example` belongs in Git.
+
+## Features in the interface
+
+- One app for six roles (Customer, Support, Auditor, Risk Analyst, Admin, Super Admin); each sees only its own menu, and the API checks every request again.
+- Full Bengali / English switch (`src/i18n`): the pages are written in English and `bn.json` holds the Bengali text.
+- Profile page with password change and optional sign-in codes (two-step sign-in).
+- Staff forms find customers, accounts and saved recipients by name, email, phone or account number (`src/components/staff/CustomerPicker.tsx`) instead of asking for internal ids.
+- Blocking a user asks for a reason and goes to Change Approvals for a second admin.
+- Risk Reviews show the fraud model's shadow score next to the rules.
 
 ## API integration
 - API calls use the shared Axios client in `src/lib/api/apiClient.ts`.

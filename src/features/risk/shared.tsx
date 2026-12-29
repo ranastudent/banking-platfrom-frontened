@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "../../lib/api/apiClient";
 import { useAuth } from "../../app/providers/AuthProvider";
+import { isSourceCode, sourceName } from "../../lib/utils/labels";
 
 export type Row = Record<string, any>;
 
@@ -10,7 +11,7 @@ export const unwrap = (r: any) => r?.data?.data ?? r?.data;
 export const errorText = (e: any) =>
   e?.response?.data?.error?.message ?? e?.response?.data?.message ?? e?.message ?? "Request failed.";
 export const when = (v?: string) => (v ? new Date(v).toLocaleString() : "—");
-export const label = (v?: string) => String(v ?? "—").replaceAll("_", " ");
+export const label = (v?: string) => (isSourceCode(v) ? sourceName(v) : String(v ?? "—").replaceAll("_", " "));
 export const money = (value: unknown, currency = "BDT") =>
   value == null ? "—" : `${Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${currency}`;
 

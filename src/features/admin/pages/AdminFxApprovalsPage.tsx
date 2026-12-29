@@ -1,3 +1,4 @@
+import { humanize } from "../../../lib/utils/labels";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -17,7 +18,8 @@ type Row = {
 
 const FILTERS = ["PENDING", "NEEDS_MORE_INFORMATION", "APPROVED", "USED", "REJECTED", "EXPIRED", "CANCELLED", "ALL"];
 const errorText = (error: unknown) => normalizeApiError(error).message;
-const words = (value: string) => value.replaceAll("_", " ");
+// "FAMILY_SUPPORT" → "Family support"
+const words = (value: string) => humanize(value);
 const money = (value: string | null) => (value === null ? "—" : Number(value).toLocaleString(undefined, { maximumFractionDigits: 8 }));
 const date = (value: string | null) => (value ? new Date(value).toLocaleString() : "—");
 

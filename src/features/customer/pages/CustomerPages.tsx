@@ -1,3 +1,4 @@
+import { beneficiaryRoute, providerName } from "../../../lib/utils/labels";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -33,7 +34,7 @@ const money = (value:any, currency="BDT") => {
 };
 const date = (v:any) => v ? new Date(v).toLocaleString() : "—";
 const errorMessage = (e:any) => e?.response?.data?.error?.message ?? e?.response?.data?.message ?? e?.message ?? "Something went wrong. Please try again.";
-function PageHeading({title,subtitle,action}:{title:string;subtitle:string;action?:ReactNode}) { return <div className="p6-heading"><div><p className="eyebrow">CUSTOMER WORKSPACE</p><h1>{title}</h1><p className="muted">{subtitle}</p></div>{action}</div>; }
+function PageHeading({title,subtitle,action,eyebrow="CUSTOMER WORKSPACE"}:{title:string;subtitle:string;action?:ReactNode;eyebrow?:string}) { return <div className="p6-heading"><div><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p className="muted">{subtitle}</p></div>{action}</div>; }
 function State({kind="loading",message, retry}:{kind?:"loading"|"empty"|"error"|"denied";message?:string;retry?:()=>void}) { return <div className={`p6-state p6-${kind}`} role={kind==="loading"?"status":"alert"}><span>{kind==="loading"?<RefreshCw size={20}/>:kind==="denied"?<ShieldCheck size={20}/>:<CircleAlert size={20}/>}</span><strong>{message ?? ({loading:"Loading your information…",empty:"Nothing to show yet.",error:"We could not load this information.",denied:"You do not have permission to access this information."}[kind])}</strong>{retry&&<button className="btn btn-secondary" onClick={retry}>Try again</button>}</div>; }
 function useAccounts() {
   return useQuery<Account[]>({
@@ -65,7 +66,7 @@ export function CustomerDashboardPage() {
  const sumByCurrency=(items:Tx[])=>{const totals=new Map<string,number>();items.forEach(t=>totals.set(t.currencyCode,(totals.get(t.currencyCode)??0)+Number(t.amount)));return [...totals.entries()].map(([c,v])=>money(v,c)).join(" · ")||"—";};
 
  return <section className="portal-content p6-content"><PageHeading title={`Welcome${typeof user?.name==="string"?`, ${user.name.split(" ")[0]}`:""}`} subtitle="A live overview of your accounts and recent activity." action={<Link className="btn btn-primary" to="/customer/transfer"><ArrowLeftRight size={16}/> Transfer money</Link>}/>
- <div className="p6-metrics"><article className="portal-card p6-metric"><Wallet/><span>My accounts</span><strong>{accounts.data?.length??"—"}</strong><small>Accounts linked to your profile</small></article><article className="portal-card p6-metric"><ArrowDownLeft/><span>Recent incoming</span><strong>{tx.isLoading?"—":sumByCurrency(inflow)}</strong><small>Completed deposits in returned page</small></article><article className="portal-card p6-metric"><ArrowUpRight/><span>Recent outgoing</span><strong>{tx.isLoading?"—":sumByCurrency(outflow)}</strong><small>Completed withdrawals and transfers in returned page</small></article><article className="portal-card p6-metric"><ArrowLeftRight/><span>Recent transactions</span><strong>{tx.data?.rows.length??"—"}</strong><small>Latest records returned by the API</small></article></div>
+ <div className="p6-metrics"><article className="portal-card p6-metric"><Wallet/><span>My accounts</span><strong>{accounts.data?.length??"—"}</strong><small>Accounts linked to your profile</small></article><article className="portal-card p6-metric"><ArrowDownLeft/><span>Recent incoming</span><strong>{tx.isLoading?"—":sumByCurrency(inflow)}</strong><small>Completed deposits, recent</small></article><article className="portal-card p6-metric"><ArrowUpRight/><span>Recent outgoing</span><strong>{tx.isLoading?"—":sumByCurrency(outflow)}</strong><small>Completed withdrawals and transfers, recent</small></article><article className="portal-card p6-metric"><ArrowLeftRight/><span>Recent transactions</span><strong>{tx.data?.rows.length??"—"}</strong><small>Your latest activity</small></article></div>
  <div className="p6-grid"><article className="portal-card p6-panel"><div className="p6-panel-head"><div><h2>Account balances</h2><p>Available balances grouped by currency</p></div><Link to="/customer/accounts">View accounts →</Link></div>{accounts.isLoading?<State/>:accounts.isError?<State kind="error" message={errorMessage(accounts.error)} retry={()=>void accounts.refetch()}/>:balances.length===0?<State kind="empty" message="No accounts yet. Create an account to get started."/>:<div className="p6-balance-list">{balances.map(([c,v])=><div key={c}><span>{c}</span><strong>{money(v,c)}</strong></div>)}</div>}</article>
  <article className="portal-card p6-panel"><div className="p6-panel-head"><div><h2>Quick actions</h2><p>Available customer actions</p></div></div><div className="p6-actions"><Link to="/customer/accounts"><CreditCard/> Manage accounts</Link><Link to="/customer/deposit"><ArrowDownLeft/> Deposit</Link><Link to="/customer/withdrawal"><ArrowUpRight/> Withdraw</Link><Link to="/customer/beneficiaries"><UserRound/> Beneficiaries</Link></div></article></div>
  <article className="portal-card p6-panel"><div className="p6-panel-head"><div><h2>Recent transactions</h2><p>Latest transactions returned by your account history</p></div><Link to="/customer/transactions">View all →</Link></div>{tx.isLoading?<State/>:tx.isError?<State kind="error" message={errorMessage(tx.error)} retry={()=>void tx.refetch()}/>:all.length===0?<State kind="empty" message="No transactions found."/>:<TableShell><thead><tr><th>Reference</th><th>Type</th><th>Date</th><th>Status</th><th className="align-right">Amount</th></tr></thead><tbody>{all.map(t=><tr key={t.id}><td><Link to={`/customer/transactions/${t.id}`}>{t.reference??t.id.slice(0,10)}</Link></td><td>{t.type.replaceAll("_"," ")}</td><td>{date(t.createdAt)}</td><td><Status value={t.status}/></td><td className="align-right">{money(t.amount,t.currencyCode)}</td></tr>)}</tbody></TableShell>}</article>
@@ -99,7 +100,7 @@ export function TransactionDetailsPage() {
  const signedAmount=isDebit?`−${money(t.amount,t.currencyCode)}`:isCredit?`+${money(t.amount,t.currencyCode)}`:money(t.amount,t.currencyCode);
  const sourceAccountNumber=accountById.get(sourceId)?.accountNumber??t.sourceAccount?.accountNumber;
  const destinationAccountNumber=accountById.get(destinationId)?.accountNumber??t.destinationAccount?.accountNumber;
- return <section className="portal-content p6-content"><PageHeading title="Transaction details" subtitle="Read-only details returned by the transaction API." action={<Link className="btn btn-secondary" to="/customer/transactions"><ChevronLeft size={16}/> Back to transactions</Link>}/><article className="portal-card p6-panel"><div className="p6-detail-amount"><span>{isDebit?"TRANSFER SENT":isCredit?"TRANSFER RECEIVED":t.type?.replaceAll("_"," ")}</span><strong>{signedAmount}</strong><Status value={t.status}/></div><div className="p6-detail-grid">{Object.entries({Reference:t.reference,ID:t.id,Direction:direction,"Sender account":sourceAccountNumber,"Receiver account":destinationAccountNumber,Currency:t.currencyCode,Type:t.type,Status:t.status,Created:date(t.createdAt),Updated:date(t.updatedAt),Description:t.description}).filter(([,v])=>v!==undefined&&v!==null&&v!=="").map(([k,v])=><div key={k}><small>{k}</small><strong>{String(v)}</strong></div>)}</div>{accounts.isError&&<p className="muted">Account labels could not be loaded; signed direction is based on the account information returned by the API.</p>}</article></section>;
+ return <section className="portal-content p6-content"><PageHeading title="Transaction details" subtitle="Everything we recorded about this transaction." action={<Link className="btn btn-secondary" to="/customer/transactions"><ChevronLeft size={16}/> Back to transactions</Link>}/><article className="portal-card p6-panel"><div className="p6-detail-amount"><span>{isDebit?"TRANSFER SENT":isCredit?"TRANSFER RECEIVED":t.type?.replaceAll("_"," ")}</span><strong>{signedAmount}</strong><Status value={t.status}/></div><div className="p6-detail-grid">{Object.entries({Reference:t.reference,ID:t.id,Direction:direction,"Sender account":sourceAccountNumber,"Receiver account":destinationAccountNumber,Currency:t.currencyCode,Type:t.type,Status:t.status,Created:date(t.createdAt),Updated:date(t.updatedAt),Description:t.description}).filter(([,v])=>v!==undefined&&v!==null&&v!=="").map(([k,v])=><div key={k}><small>{k}</small><strong>{String(v)}</strong></div>)}</div>{accounts.isError&&<p className="muted">Account labels could not be loaded; the direction shown may be incomplete.</p>}</article></section>;
 }
 
 function MoneyMovementPage({mode}:{mode:"deposit"|"withdrawal"}) {
@@ -175,7 +176,7 @@ function MoneyMovementPage({mode}:{mode:"deposit"|"withdrawal"}) {
  const canSubmit=Boolean(accountId&&amountIsPositive&&
    (mode!=="withdrawal"||(!withdrawalValidationMessage&&amountHasValidPrecision)));
  return <section className="portal-content p6-content">
-   <PageHeading title={mode==="deposit"?"Deposit funds":"Withdraw funds"} subtitle="Submit a money movement request using the account-scoped backend endpoint."/>
+   <PageHeading title={mode==="deposit"?"Deposit funds":"Withdraw funds"} subtitle="Choose an account and amount, then confirm."/>
    <div className="p6-form-layout">
      <article className="portal-card p6-panel">
        <form className="p6-form" onSubmit={e=>{
@@ -472,7 +473,7 @@ export function TransferPage() {
     mutationFn: async (transactionId) =>
       api.post(`/transfers/${encodeURIComponent(transactionId)}/cancel`),
     onSuccess: async () => {
-      toast.success("Pending transfer cancelled. The backend will release the reserved funds.");
+      toast.success("Pending transfer cancelled. The reserved money is back in your balance.");
       setVerifiedResult((current) => current ? {
         ...current,
         message: "Transfer cancelled. Reserved funds have been released.",
@@ -588,14 +589,14 @@ export function TransferPage() {
                   <option value="">Choose an external beneficiary</option>
                   {externalRecipients.map((item) => (
                     <option key={item.id} value={item.id}>
-                      {item.displayName} · {item.provider} · {item.currencyCode} · {item.verificationStatus ?? "UNVERIFIED"}
+                      {item.displayName} · {providerName(item.provider)} · {item.currencyCode} · {item.verificationStatus ?? "UNVERIFIED"}
                     </option>
                   ))}
                 </select>
                 {selectedExternalBeneficiary && (
                   <>
                     <small>
-                      {selectedExternalBeneficiary.provider} · {selectedExternalBeneficiary.currencyCode} · Verification: {selectedExternalBeneficiary.verificationStatus ?? "UNVERIFIED"}
+                      {providerName(selectedExternalBeneficiary.provider)} · {selectedExternalBeneficiary.currencyCode} · Verification: {selectedExternalBeneficiary.verificationStatus ?? "UNVERIFIED"}
                       {selectedExternalBeneficiary.verificationStatus !== "VERIFIED" && selectedExternalBeneficiary.verificationStatus !== "SIMULATED"
                         ? " — recipient verification is required before transfer."
                         : ""}
@@ -694,9 +695,9 @@ export function TransferPage() {
                   </button>
                 )}
                 {isPendingApproval && <p>Your internal transfer is awaiting admin review. Funds are reserved; approval is required before completion.</p>}
-                {transferStatus === "PROCESSING" && mode === "EXTERNAL" && <p>The provider has not confirmed the payout yet. Reserved funds remain locked until the backend confirms success or failure.</p>}
+                {transferStatus === "PROCESSING" && mode === "EXTERNAL" && <p>The provider has not confirmed the payout yet. The money stays reserved until the provider confirms success or failure.</p>}
                 {transferStatus === "COMPLETED" && <p>Transfer completed successfully.</p>}
-                {transferStatus === "FAILED" && mode === "EXTERNAL" && <p>The provider reported failure. The backend should have released the reserved funds.</p>}
+                {transferStatus === "FAILED" && mode === "EXTERNAL" && <p>The provider reported a failure. The reserved money has been returned to your balance.</p>}
                 {mode === "INTERNAL" && isPendingApproval && verifiedResult.transaction?.id && <button type="button" className="btn btn-secondary btn-sm mt-2"
                   disabled={cancelTransfer.isPending} onClick={() => cancelTransfer.mutate(verifiedResult.transaction.id)}>
                   {cancelTransfer.isPending ? "Cancelling…" : "Cancel pending transfer"}
@@ -718,7 +719,7 @@ export function TransferPage() {
             <li>External provider outcomes may remain PROCESSING until reconciliation confirms the result.</li>
             <li>Do not retry an uncertain external transfer with a new request; refresh its status first.</li>
           </ul>
-          <p className="muted">Provider verification and payout availability are enforced by the backend. A saved recipient does not mean a provider payout integration is live.</p>
+          <p className="muted">Saving a recipient does not send money. Each payment is checked when you make it.</p>
         </aside>
       </div>
     </section>
@@ -857,7 +858,7 @@ export function BeneficiariesPage() {
               <label>
                 Provider
                 <select value={form.provider} disabled={Boolean(editing)} onChange={(event) => setForm({ ...form, provider: event.target.value })}>
-                  {providerOptions.map((provider) => <option key={provider} value={provider}>{provider}</option>)}
+                  {providerOptions.map((provider) => <option key={provider} value={provider}>{providerName(provider)}</option>)}
                 </select>
                 {editing && <small>Provider cannot be changed while editing an existing beneficiary.</small>}
               </label>
@@ -924,7 +925,7 @@ export function BeneficiariesPage() {
                       <div>
                         <strong>{beneficiary.displayName}</strong>
                         <span>{beneficiary.accountReference}</span>
-                        <small>{beneficiary.beneficiaryType} · {beneficiary.provider ?? "INTERNAL"} · {beneficiary.currencyCode}</small>
+                        <small>{beneficiaryRoute(beneficiary.beneficiaryType, beneficiary.provider)} · {beneficiary.currencyCode}</small>
                         <Status value={beneficiary.status} />
                         {beneficiary.beneficiaryType === "EXTERNAL" && (
                           <div className="mt-2">
@@ -975,12 +976,56 @@ export function NotificationsPage() {
 }
 
 export function ProfilePage() {
- const qc=useQueryClient(); const {refreshUser}=useAuth();
+ const qc=useQueryClient(); const navigate=useNavigate(); const {refreshUser,logout}=useAuth();
+ const demo=useDemoAccounts().data; const codeDestination=useCodeDestination();
  const q=useQuery<CustomerProfile>({queryKey:["profile"],queryFn:async()=>unwrap<CustomerProfile>(await api.get("/users/me"))});
  const [name,setName]=useState<string|undefined>(undefined); const [phone,setPhone]=useState<string|undefined>(undefined);
+ const [pw,setPw]=useState({current:"",next:"",confirm:""}); const [codePassword,setCodePassword]=useState("");
  const profile=q.data as AnyRecord|undefined;
+ const email=String(profile?.email??"").toLowerCase();
+ // Shared demo accounts keep their published details; the rest of the demo can be tried.
+ const isDemo=Boolean(demo?.accounts.some(a=>a.email===email));
+ const isStaff=Boolean(profile?.role&&profile.role!=="CUSTOMER");
+ const codesOn=isStaff||Boolean(profile?.twoFactorEnabled);
  const update=useMutation({mutationFn:async()=>unwrap(await api.patch("/users/me",{...(name!==undefined?{name}:{}),...(phone!==undefined?{phone:phone===""?null:phone}:{})})),onSuccess:async()=>{toast.success("Profile updated");await qc.invalidateQueries({queryKey:["profile"]});setName(undefined);setPhone(undefined);await refreshUser();},onError:e=>toast.error(errorMessage(e))});
- return <section className="portal-content p6-content"><PageHeading title="Profile & settings" subtitle="View your profile and update the fields supported by the backend."/><article className="portal-card p6-panel p6-profile"><div className="p6-profile-avatar"><UserRound size={28}/></div>{q.isLoading?<State/>:q.isError?<State kind="error" message={errorMessage(q.error)} retry={()=>void q.refetch()}/>:<><div className="p6-profile-meta"><h2>{profile?.name??"Customer"}</h2><p>{profile?.email??"—"}</p><Status value={profile?.status}/><small>Role: {profile?.role??"CUSTOMER"}</small></div><form className="p6-form p6-profile-form" onSubmit={e=>{e.preventDefault();update.mutate();}}><label>Name<input required minLength={2} maxLength={100} value={name??profile?.name??""} onChange={e=>setName(e.target.value)}/></label><label>Phone<input minLength={7} maxLength={20} value={phone??profile?.phone??""} onChange={e=>setPhone(e.target.value)}/></label><label>Email<input disabled value={profile?.email??""}/><small>Email changes are not supported by the current backend.</small></label><div className="p6-info-box">Only name and phone can be updated. Password, email and avatar editing endpoints are not present in the supplied backend source.</div><button className="btn btn-primary" disabled={update.isPending}>{update.isPending?"Saving…":"Save profile"}</button></form></>}</article></section>;
+ const changePassword=useMutation({mutationFn:async()=>unwrap(await api.post("/users/me/password",{currentPassword:pw.current,newPassword:pw.next})),onSuccess:async()=>{toast.success("Password changed. Please sign in again with the new password.");setPw({current:"",next:"",confirm:""});await logout();navigate("/login");},onError:e=>toast.error(errorMessage(e))});
+ const toggleCodes=useMutation({mutationFn:async(enabled:boolean)=>unwrap(await api.patch("/users/me/two-factor",{enabled,currentPassword:codePassword})),onSuccess:async(_r,enabled)=>{toast.success(enabled?"Sign-in codes are on.":"Sign-in codes are off.");setCodePassword("");await qc.invalidateQueries({queryKey:["profile"]});},onError:e=>toast.error(errorMessage(e))});
+ const mismatch=pw.confirm!==""&&pw.next!==pw.confirm;
+ return <section className="portal-content p6-content"><PageHeading eyebrow="MY ACCOUNT" title="Profile & settings" subtitle="Your details, password and sign-in security."/>
+ {q.isLoading?<State/>:q.isError?<State kind="error" message={errorMessage(q.error)} retry={()=>void q.refetch()}/>:<>
+ <article className="portal-card p6-panel p6-profile"><div className="p6-profile-avatar"><UserRound size={28}/></div><div className="p6-profile-meta"><h2>{profile?.name??"Customer"}</h2><p>{profile?.email??"—"}</p><Status value={profile?.status}/><small>Role: {String(profile?.role??"CUSTOMER").replaceAll("_"," ")}</small></div>
+ <form className="p6-form p6-profile-form" onSubmit={e=>{e.preventDefault();update.mutate();}}>
+  {isDemo&&<div className="p6-info-box" role="note"><LockKeyhole size={16}/> This is a shared demo account, so its name, phone and password stay as published. You can still try sign-in codes below and everything else in the demo.</div>}
+  <fieldset disabled={isDemo} className="p6-fieldset">
+   <label>Name<input required minLength={2} maxLength={100} value={name??profile?.name??""} onChange={e=>setName(e.target.value)}/></label>
+   <label>Phone<input minLength={7} maxLength={20} value={phone??profile?.phone??""} onChange={e=>setPhone(e.target.value)}/></label>
+   <label>Email<input disabled value={profile?.email??""}/><small>To use another email address, contact support.</small></label>
+   <button className="btn btn-primary" disabled={update.isPending||(name===undefined&&phone===undefined)}>{update.isPending?"Saving…":"Save profile"}</button>
+  </fieldset>
+ </form></article>
+
+ <article className="portal-card p6-panel"><h2>Change password</h2><p className="muted">After the change you are signed out on every device and sign in again with the new password.</p>
+ <form className="p6-form" onSubmit={e=>{e.preventDefault();if(!mismatch)changePassword.mutate();}}>
+  <fieldset disabled={isDemo} className="p6-fieldset">
+   <label>Current password<input type="password" autoComplete="current-password" required value={pw.current} onChange={e=>setPw({...pw,current:e.target.value})}/></label>
+   <label>New password<input type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={pw.next} onChange={e=>setPw({...pw,next:e.target.value})}/><small>At least 8 characters.</small></label>
+   <label>Repeat new password<input type="password" autoComplete="new-password" required value={pw.confirm} onChange={e=>setPw({...pw,confirm:e.target.value})} aria-invalid={mismatch}/>{mismatch&&<small className="p6-error-text" role="alert">The two new passwords are not the same.</small>}</label>
+   <button className="btn btn-primary" disabled={changePassword.isPending||mismatch}>{changePassword.isPending?"Changing…":"Change password"}</button>
+  </fieldset>
+  {isDemo&&<small className="muted">Turned off for demo accounts.</small>}
+ </form></article>
+
+ <article className="portal-card p6-panel"><h2>Sign-in codes (two-step sign-in)</h2>
+ <p className="muted">When this is on, every sign-in also needs a 6-digit code, so someone who learns your password still cannot get in.</p>
+ <p className="muted">Codes go to: <strong>{codeDestination}</strong></p>
+ <div className="p6-info-box" role="status"><ShieldCheck size={16}/> {isStaff?"Always on for staff accounts.":codesOn?"On: each sign-in asks for a code.":"Off: your password alone signs you in."}</div>
+ {!isStaff&&<form className="p6-form" onSubmit={e=>{e.preventDefault();toggleCodes.mutate(!codesOn);}}>
+  <label>Current password<input type="password" autoComplete="current-password" required value={codePassword} onChange={e=>setCodePassword(e.target.value)}/><small>Needed to change this setting.</small></label>
+  <button className={codesOn?"btn btn-secondary":"btn btn-primary"} disabled={toggleCodes.isPending}>{toggleCodes.isPending?"Saving…":codesOn?"Turn off sign-in codes":"Turn on sign-in codes"}</button>
+ </form>}
+ </article>
+ </>}
+ </section>;
 }
 
 type DecisionRecord = {

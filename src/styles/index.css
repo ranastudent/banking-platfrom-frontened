@@ -1091,3 +1091,15 @@ p { line-height: 1.55; }
 html[lang="bn"] body { font-family: Inter, "Noto Sans Bengali", "Nirmala UI", "Vrinda", ui-sans-serif, system-ui, sans-serif; }
 /* Spacing between letters splits joined Bengali letters apart. */
 html[lang="bn"] body * { letter-spacing: normal !important; }
+.p6-fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;gap:inherit}
+.p6-fieldset:disabled input,.p6-fieldset:disabled button{cursor:not-allowed;opacity:.65}
+.cp-field{display:grid;gap:6px;min-width:0}
+.cp-label{font-size:12px;font-weight:600;color:var(--color-text-muted,inherit)}
+.cp-search{display:flex;align-items:center;gap:8px;border:1px solid var(--color-border);border-radius:9px;padding:0 10px;background:var(--color-surface)}
+.cp-search input{border:0;outline:0;background:transparent;padding:9px 0;flex:1;min-width:0;color:inherit}
+.cp-results{list-style:none;margin:0;padding:4px;border:1px solid var(--color-border);border-radius:9px;max-height:260px;overflow:auto;background:var(--color-surface)}
+.cp-results button{display:grid;gap:2px;width:100%;text-align:left;border:0;background:transparent;padding:8px 10px;border-radius:7px;cursor:pointer;color:inherit}
+.cp-results button:hover,.cp-results button:focus-visible{background:var(--color-primary-soft)}
+.cp-results small,.cp-note{font-size:11px;color:var(--color-text-muted,inherit)}
+.cp-note{padding:8px 10px}
+.cp-chosen{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--color-border);border-radius:9px;padding:7px 10px}

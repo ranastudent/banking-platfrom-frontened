@@ -70,7 +70,7 @@ export function AdminTransferApprovalsPage() {
         <div className="p7-panel-head">
           <div>
             <h2>Waiting for approval</h2>
-            <p>{list.data ? `${list.data.pagination.total} records` : ""}</p>
+            <p>{list.data ? `Records: ${list.data.pagination.total}` : ""}</p>
           </div>
         </div>
         {list.isLoading ? (
