@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { useAuth } from "../../app/providers/AuthProvider";
 import { useTheme } from "../../app/providers/ThemeProvider";
 import { LanguageToggle } from "../shared/LanguageToggle";
+import { FraudModelStatus } from "../../features/monitoring/FraudModelStatus";
 
 
 type PortalRole = "CUSTOMER" | "ADMIN" | "SUPPORT" | "AUDITOR" | "RISK_ANALYST";
@@ -96,6 +97,7 @@ export function PortalLayout({ role }: { role: PortalRole }) {
           </div>
         </div>
       </header>
+      <FraudModelStatus/>
       <Outlet/>
     </main>
   </div>;

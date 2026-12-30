@@ -2195,5 +2195,8 @@
  "This demo runs on a free server that sleeps when no one is using it. Starting it and preparing the sample data usually takes about a minute.": "এই ডেমো একটি ফ্রি সার্ভারে চলে, কেউ ব্যবহার না করলে সেটি ঘুমিয়ে যায়। চালু করা ও নমুনা ডেটা তৈরিতে সাধারণত প্রায় এক মিনিট লাগে।",
  "The page opens by itself. You do not need to refresh.": "পেজটি নিজে থেকেই খুলবে। রিফ্রেশ করার দরকার নেই।",
  "Waiting {0} seconds": "{0} সেকেন্ড অপেক্ষা করা হচ্ছে",
- "Starting the server. You can keep reading.": "সার্ভার চালু হচ্ছে। আপনি পড়তে থাকতে পারেন।"
+ "Starting the server. You can keep reading.": "সার্ভার চালু হচ্ছে। আপনি পড়তে থাকতে পারেন।",
+ "Fraud model is waking up. This takes about a minute; you can carry on.": "ফ্রড মডেল জাগছে। প্রায় এক মিনিট লাগবে; আপনি কাজ চালিয়ে যেতে পারেন।",
+ "Fraud model is ready.": "ফ্রড মডেল প্রস্তুত।",
+ "Fraud model is not available right now. Everything else works.": "ফ্রড মডেল এখন পাওয়া যাচ্ছে না। বাকি সব কাজ করছে।"
 }
