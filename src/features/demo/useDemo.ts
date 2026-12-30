@@ -3,7 +3,14 @@ import { useAuth } from "../../app/providers/AuthProvider";
 import { demoApi } from "./demoApi";
 
 export const useDemoAccounts = () =>
-  useQuery({ queryKey: ["demo", "accounts"], queryFn: demoApi.accounts, staleTime: Infinity, retry: 2 });
+  useQuery({
+    queryKey: ["demo", "accounts"],
+    queryFn: demoApi.accounts,
+    staleTime: Infinity,
+    // A sleeping or restarting free server can take a minute or two to answer.
+    retry: 6,
+    retryDelay: (attempt) => Math.min(2_000 * 2 ** attempt, 20_000),
+  });
 
 /** Where the signed-in person's one-time codes arrive, in words for the screen. */
 export function useCodeDestination(): string {

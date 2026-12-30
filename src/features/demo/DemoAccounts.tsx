@@ -14,6 +14,16 @@ const GROUPS: Array<{ title: string; about: string; match: (account: DemoAccount
 export function DemoAccounts({ busy, onSelect }: { busy: boolean; onSelect: (email: string, password: string) => void }) {
   const query = useDemoAccounts();
   if (query.isLoading) return <p className="demo-wait" role="status">Waking the demo server. This can take about a minute.</p>;
+  if (query.isError) {
+    return (
+      <p className="demo-wait" role="status">
+        The demo server is still starting, so the demo accounts could not load yet.{" "}
+        <button type="button" className="auth-link-button" onClick={() => void query.refetch()} disabled={query.isFetching}>
+          {query.isFetching ? "Trying…" : "Try again"}
+        </button>
+      </p>
+    );
+  }
   const demo = query.data;
   if (!demo) return null;
 

@@ -1114,3 +1114,5 @@ html[lang="bn"] body * { letter-spacing: normal !important; }
 .sec-text small{color:var(--color-text-secondary);font-size:12px;overflow-wrap:anywhere}
 .sec-badge{padding:2px 8px;border-radius:999px;color:#fff;background:var(--color-primary);font-size:11px;font-weight:700}
 @media(max-width:640px){.sec-item{flex-wrap:wrap}.sec-item .btn{width:100%}}
+.demo-wait .auth-link-button { padding: 0; border: 0; background: none; color: var(--color-primary); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.demo-wait .auth-link-button:disabled { opacity: 0.6; cursor: wait; }
