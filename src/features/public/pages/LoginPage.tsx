@@ -9,6 +9,7 @@ import {
   KeyRound,
   ShieldCheck,
   Fingerprint,
+  Hourglass,
 } from "lucide-react";
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { toast } from "sonner";
@@ -339,6 +340,13 @@ export function LoginPage() {
         subtitle="Access your banking account securely"
         variant="login"
       >
+        <div className="auth-server-note" role="note">
+          <Hourglass aria-hidden="true" />
+          <p>
+            <strong>Free server:</strong> this demo runs on a free server that sleeps when no one is using it.
+            The first sign-in can take 1 to 2 minutes while the server starts. Please wait, it will open.
+          </p>
+        </div>
         <form className="auth-form" onSubmit={submit}>
           {challenge ? (
             <>
