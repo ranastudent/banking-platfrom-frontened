@@ -2190,5 +2190,10 @@
  "· pays in": "· পরিশোধ করবেন",
  "· total": "· মোট",
  "— recipient verification is required before transfer.": "— ট্রান্সফারের আগে প্রাপক যাচাই দরকার।",
- "＋ New exchange rate": "＋ নতুন বিনিময় হার"
+ "＋ New exchange rate": "＋ নতুন বিনিময় হার",
+ "Getting the demo ready": "ডেমো প্রস্তুত করা হচ্ছে",
+ "This demo runs on a free server that sleeps when no one is using it. Starting it and preparing the sample data usually takes about a minute.": "এই ডেমো একটি ফ্রি সার্ভারে চলে, কেউ ব্যবহার না করলে সেটি ঘুমিয়ে যায়। চালু করা ও নমুনা ডেটা তৈরিতে সাধারণত প্রায় এক মিনিট লাগে।",
+ "The page opens by itself. You do not need to refresh.": "পেজটি নিজে থেকেই খুলবে। রিফ্রেশ করার দরকার নেই।",
+ "Waiting {0} seconds": "{0} সেকেন্ড অপেক্ষা করা হচ্ছে",
+ "Starting the server. You can keep reading.": "সার্ভার চালু হচ্ছে। আপনি পড়তে থাকতে পারেন।"
 }

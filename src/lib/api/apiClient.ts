@@ -12,6 +12,9 @@ const API_ORIGIN = configuredOrigin.replace(/\/+$/, "");
 const API_PREFIX = "/api/v1";
 export const API_BASE_URL = `${API_ORIGIN}${API_PREFIX}`;
 
+/** Tells the app the server may be asleep or busy rebuilding the demo. */
+export const SERVER_UNAVAILABLE_EVENT = "banking:server-unavailable";
+
 type RetryConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
 /**
@@ -77,8 +80,15 @@ api.interceptors.request.use((config) => {
 });
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    window.dispatchEvent(new Event("banking:server-answered"));
+    return response;
+  },
   async (error: AxiosError) => {
+    const status = error.response?.status;
+    if (error.code !== "ERR_CANCELED" && (status === undefined || status === 502 || status === 503 || status === 504)) {
+      window.dispatchEvent(new Event(SERVER_UNAVAILABLE_EVENT));
+    }
     const original = error.config as RetryConfig | undefined;
     const requestUrl = original?.url ?? "";
     const isAuthRequest = AUTH_PATHS.some((path) => requestUrl.includes(path));

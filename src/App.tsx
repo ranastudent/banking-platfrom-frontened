@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ThemeProvider } from "./app/providers/ThemeProvider";
 import { AuthProvider, useAuth } from "./app/providers/AuthProvider";
 import { Toaster } from "sonner";
+import { ServerGate } from "./features/server/ServerGate";
 import { DemoBar } from "./features/demo/DemoBar";
 import { PublicLayout } from "./features/public/components/PublicLayout";
 import { AboutPage } from "./features/public/pages/AboutPage";
@@ -70,6 +71,7 @@ const page = (title:string) => <PlaceholderPage title={title}/>;
 function App() {
   return (
     <ThemeProvider>
+      <ServerGate>
       <AuthProvider>
         <DemoBar />
         <BrowserRouter>
@@ -174,6 +176,7 @@ function App() {
           <Toaster richColors position="top-right" />
         </BrowserRouter>
       </AuthProvider>
+      </ServerGate>
     </ThemeProvider>
   );
 }
