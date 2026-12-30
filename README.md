@@ -4,7 +4,7 @@ React 19 + TypeScript + Vite client for the Banking & Financial Management Platf
 
 ## Try the demo
 
-**Live demo:** https://banking-platform-jm85.onrender.com
+**Live demo:** https://fintech-portfolio-demo.onrender.com
 
 The free host sleeps when idle, so the first visit can take about a minute to load.
 
@@ -100,7 +100,7 @@ You need nothing but a browser. Everything below happens on the live demo with t
 
 **Before you start**
 
-- Open https://banking-platform-jm85.onrender.com. The site, the API and the fraud model run on free servers that sleep when idle, so the first page can take about a minute. After that it is quick.
+- Open https://fintech-portfolio-demo.onrender.com. The site, the API and the fraud model run on free servers that sleep when idle, so the first page can take about a minute. After that it is quick.
 - Sign in with the role buttons under **Explore the demo** on the sign-in page. To switch role, sign out from the menu at the top right and pick another one.
 - When the site asks for a 6-digit code, open **Demo inbox** at the bottom right and copy it from there. Demo codes are never emailed.
 - The **বাংলা / English** button at the top switches the whole site between Bengali and English.
