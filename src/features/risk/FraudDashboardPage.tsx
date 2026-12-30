@@ -20,8 +20,8 @@ function Breakdown({ title, rows, field }: { title: string; rows: Row[]; field: 
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11 }}>
             <span>{label(r[field])}</span><strong>{r._count._all}</strong>
           </div>
-          <div style={{ height: 7, borderRadius: 4, background: "rgba(127,127,127,.18)", marginTop: 4 }}>
-            <div style={{ height: 7, borderRadius: 4, width: `${(r._count._all / max) * 100}%`, background: "#d97706" }} />
+          <div className="bar-grow" style={{ height: 7, borderRadius: 4, background: "rgba(127,127,127,.18)", marginTop: 4 }}>
+            <div className="bar-grow" style={{ height: 7, borderRadius: 4, width: `${(r._count._all / max) * 100}%`, background: "#d97706" }} />
           </div>
         </div>
       ))}

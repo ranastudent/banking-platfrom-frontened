@@ -81,8 +81,8 @@ export const Factors = ({ reasons }: { reasons?: Row[] }) =>
             <span title={r.description}><strong>{label(r.ruleId)}</strong> <span className="muted">{r.description}</span></span>
             <strong>+{r.points}</strong>
           </div>
-          <div style={{ height: 5, borderRadius: 3, background: "rgba(127,127,127,.2)" }}>
-            <div style={{ height: 5, borderRadius: 3, width: `${Math.min(100, r.points)}%`, background: "#d97706" }} />
+          <div className="bar-grow" style={{ height: 5, borderRadius: 3, background: "rgba(127,127,127,.2)" }}>
+            <div className="bar-grow" style={{ height: 5, borderRadius: 3, width: `${Math.min(100, r.points)}%`, background: "#d97706" }} />
           </div>
         </div>
       ))}

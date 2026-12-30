@@ -1136,3 +1136,83 @@ html[lang="bn"] body * { letter-spacing: normal !important; }
 .auth-server-note{display:flex;gap:10px;align-items:flex-start;margin:0 0 18px;padding:11px 14px;border:1px solid color-mix(in srgb,var(--color-gold) 55%,transparent);border-radius:12px;background:var(--color-gold-soft);color:var(--color-gold-text);font-size:13px;line-height:1.5}
 .auth-server-note svg{flex:0 0 18px;width:18px;height:18px;margin-top:1px}
 .auth-server-note p{margin:0}.auth-server-note strong{font-weight:700}
+
+/* ------------------------------------------------------------------
+   Motion. Short (150-400ms) and only where it explains a change.
+   Everything here is switched off by prefers-reduced-motion below.
+   ------------------------------------------------------------------ */
+:root{--ease-out:cubic-bezier(.22,1,.36,1);--ease-pop:cubic-bezier(.34,1.56,.64,1);--dur-fast:150ms;--dur-base:240ms}
+
+@keyframes rise-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+@keyframes pop-in{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+@keyframes draw-tick{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+@keyframes shake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(3px)}30%,50%,70%{transform:translateX(-5px)}40%,60%{transform:translateX(5px)}}
+@keyframes soft-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.12);opacity:.85}}
+@keyframes bell-swing{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(14deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(8deg)}40%{transform:rotate(-5deg)}}
+@keyframes dot-ping{0%{box-shadow:0 0 0 0 rgb(239 68 68 / 55%)}70%,100%{box-shadow:0 0 0 7px rgb(239 68 68 / 0%)}}
+@keyframes bar-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* Smooth switch between light and dark theme */
+body,.portal-card,.portal-sidebar,.portal-topbar,.public-header,.auth-shell,.auth-panel,.p6-panel,
+input,select,textarea,.btn,.icon-button,.sec-item{
+  transition:background-color var(--dur-base) ease,border-color var(--dur-base) ease,color var(--dur-base) ease,box-shadow var(--dur-base) ease,transform var(--dur-fast) var(--ease-out)}
+
+/* Cards and panels rise in one after another when a page opens */
+.portal-content>*,.p6-metrics>*,.p6-grid>*,.auth-shell{animation:rise-in .42s var(--ease-out) both}
+.portal-content>*:nth-child(2),.p6-metrics>*:nth-child(2),.p6-grid>*:nth-child(2){animation-delay:.05s}
+.portal-content>*:nth-child(3),.p6-metrics>*:nth-child(3),.p6-grid>*:nth-child(3){animation-delay:.1s}
+.portal-content>*:nth-child(4),.p6-metrics>*:nth-child(4),.p6-grid>*:nth-child(4){animation-delay:.15s}
+.portal-content>*:nth-child(n+5),.p6-metrics>*:nth-child(n+5),.p6-grid>*:nth-child(n+5){animation-delay:.2s}
+
+/* Buttons: lift on hover, press in on click */
+.btn,.auth-submit,.auth-secondary-submit,.sp8-button,.aud-button,.demo-accounts button,.portal-nav-link{transition:background-color var(--dur-fast) ease,border-color var(--dur-fast) ease,color var(--dur-fast) ease,box-shadow var(--dur-base) ease,transform var(--dur-fast) var(--ease-out),filter var(--dur-fast) ease}
+.btn:hover:not(:disabled),.auth-submit:hover:not(:disabled),.auth-secondary-submit:hover:not(:disabled),.sp8-button:hover:not(:disabled),.aud-button:hover:not(:disabled),.demo-accounts button:hover:not(:disabled){transform:translateY(-1px)}
+.btn:active:not(:disabled),.auth-submit:active:not(:disabled),.auth-secondary-submit:active:not(:disabled),.sp8-button:active:not(:disabled),.aud-button:active:not(:disabled),.demo-accounts button:active:not(:disabled),.icon-button:active{transform:scale(.97)}
+.portal-card.p6-metric:hover,.p6-actions a:hover{transform:translateY(-2px);box-shadow:0 10px 26px color-mix(in srgb,var(--color-primary) 12%,transparent)}
+.portal-card.p6-metric,.p6-actions a{transition:transform var(--dur-base) var(--ease-out),box-shadow var(--dur-base) ease,background-color var(--dur-base) ease,border-color var(--dur-base) ease}
+
+/* Loading: a shimmering placeholder instead of a bare spinner */
+.p6-state.p6-loading,.p7-state.p7-loading,.aud-state.aud-loading,.account-state[role="status"]{
+  border-radius:12px;background:linear-gradient(90deg,var(--color-surface-muted) 25%,var(--color-surface-hover) 50%,var(--color-surface-muted) 75%);background-size:200% 100%;animation:shimmer 1.5s linear infinite}
+.p6-state.p6-loading svg,.p7-state.p7-loading svg{animation:spin 1s linear infinite}
+
+/* Success: the box rises in and the tick draws itself */
+.p6-success-box{animation:pop-in .38s var(--ease-pop) both}
+.p6-success-box>svg:first-child path,.p6-success-box>svg:first-child polyline{stroke-dasharray:24;stroke-dashoffset:24;animation:draw-tick .5s .15s var(--ease-out) forwards}
+
+/* Wrong code or other error: the message shakes once */
+.p6-error-text[role="alert"],.reset-error[role="alert"],.auth-form [role="alert"]{animation:shake .45s ease both}
+
+/* Passkey button: the fingerprint breathes gently */
+.auth-passkey svg{animation:soft-pulse 2.6s ease-in-out infinite;transform-origin:center}
+
+/* Status labels change colour smoothly */
+[class*="status"],[class*="badge"],.sec-badge{transition:background-color .3s ease,color .3s ease,border-color .3s ease}
+
+/* Bars in risk charts grow from the left */
+.bar-grow{transform-origin:left center;animation:bar-grow .7s var(--ease-out) both}
+
+/* Dialogs pop in over a fading backdrop */
+.p7-modal-backdrop,.dep-modal-backdrop{animation:fade-in .2s ease both}
+.p7-modal,.dep-modal{animation:pop-in .28s var(--ease-pop) both}
+.demo-inbox-panel,.portal-dropdown,.user-menu{animation:pop-in .22s var(--ease-out) both}
+
+/* Notification bell swings now and then while there is something unread */
+.icon-button[aria-label="Notifications"] svg{transform-origin:50% 2px;animation:bell-swing 4s ease-in-out 1s infinite}
+.notification-dot{animation:dot-ping 2s ease-out infinite}
+
+/* Free server notice and demo panel fade in */
+.auth-server-note,.demo-accounts,.demo-wait{animation:rise-in .45s var(--ease-out) both}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+}
+
+/* Accounts table: scroll inside its card on small screens instead of widening the page */
+.account-list-card{min-width:0}
+.account-table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* Mid-width screens: collapse the search box to an icon so it never covers the page title */
+@media(max-width:900px){.portal-search{width:38px;justify-content:center;padding:0}.portal-search input,.portal-search kbd{display:none}.portal-header-title{flex:1 1 auto;min-width:0}.portal-header-title strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}}
