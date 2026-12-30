@@ -29,7 +29,20 @@ export const authApi = {
       await api.post("/auth/passkey/options"),
     );
     const response = await startAuthentication({ optionsJSON: start.options });
-    return startSession(unwrap<AuthResult>(await api.post("/auth/passkey/verify", { challengeId: start.challengeId, response })));
+    try {
+      return startSession(unwrap<AuthResult>(await api.post("/auth/passkey/verify", { challengeId: start.challengeId, response })));
+    } catch (error) {
+      // The server no longer knows this passkey (for example after a demo reset).
+      // Ask the browser to drop it, so it stops offering a passkey that cannot work.
+      const code = (error as { response?: { data?: { error?: { code?: string } } } }).response?.data?.error?.code;
+      const signal = (window.PublicKeyCredential as unknown as {
+        signalUnknownCredential?: (o: { rpId: string; credentialId: string }) => Promise<void>;
+      } | undefined)?.signalUnknownCredential;
+      if (code === "PASSKEY_NOT_FOUND" && signal) {
+        await signal.call(window.PublicKeyCredential, { rpId: window.location.hostname, credentialId: response.id }).catch(() => undefined);
+      }
+      throw error;
+    }
   },
   async register(payload: RegisterPayload) {
     return unwrap(await api.post("/auth/register", payload));

@@ -39,6 +39,61 @@ Try anything, including staff and currency changes. **Reset demo** at the top re
 
 These are public demo accounts with no real money. Please do not enter real personal information.
 
+## Signing in with a passkey
+
+A passkey lets you sign in with your fingerprint, your face or your device PIN instead of typing a password. There is no password to type, no code to copy, and nothing a fake website could steal.
+
+### What a passkey is
+
+When you add a passkey, your device (phone, laptop or security key) makes a pair of keys:
+
+- a **private key** that never leaves your device, locked behind your fingerprint, face or PIN;
+- a **public key** that is saved on our server.
+
+When you sign in, the server sends a random challenge. Your device signs it with the private key after you touch the sensor or enter the PIN, and the server checks the signature with the public key. The private key is never sent anywhere, so there is nothing on the server worth stealing.
+
+A passkey is tied to the website it was made for. A look-alike phishing page cannot use it, because the browser refuses to offer the passkey on any other address.
+
+### Why it is safer than a password or a one-time code
+
+| | Password | Emailed or SMS code | Passkey |
+|---|---|---|---|
+| Can be guessed or reused from another leaked site | Yes | No | No |
+| Can be read out to a scam caller | Yes | Yes | No |
+| Works on a fake look-alike website | Yes | Yes | No |
+| Needs typing | Yes | Yes | No (touch or glance) |
+| A server leak exposes it | A hash of it | No | No (only the public key) |
+
+In the December 2026 attacks on banks in Bangladesh, money was taken from customers who had shared their one-time codes with scammers. A passkey cannot be shared that way.
+
+### Step 1: add a passkey (once per device)
+
+You must be signed in first. A passkey cannot be made from the sign-in page.
+
+1. Sign in the normal way, for example click **Ayesha** under **Explore the demo**.
+2. Open **Profile & Settings** in the left menu.
+3. Scroll to **Passkeys**.
+4. Optionally type a name, such as `My laptop`.
+5. Type your current password. For demo accounts it is `Demo-Visitor-2026`. This proves that the person adding the passkey owns the account.
+6. Click **Add a passkey**.
+7. Your device asks you to confirm: Windows Hello (fingerprint, face or PIN), Touch ID on a Mac, or your phone's screen lock. On a computer without these, choose the option to use a phone (the wording differs by browser) and scan the QR code with your phone.
+8. The passkey now appears in the list.
+
+### Step 2: sign in with the passkey
+
+1. Sign out.
+2. On the sign-in page, click **Sign in with a passkey**. You do not need to type your email.
+3. Your device shows the passkeys it has for this site. Pick one and confirm with your fingerprint, face or PIN.
+4. You are signed in. Staff accounts skip the emailed sign-in code, because a passkey already proves both "something you have" (the device) and "something you are or know" (fingerprint or PIN).
+
+### If it does not work
+
+- **"This passkey is no longer saved on this site"**: the demo was reset. **Reset demo**, or 30 minutes without changes, wipes all sample data, passkeys included, but your device still remembers the old passkey. Sign in with the demo button, then add the passkey again (Step 1). Browsers that support it remove the old passkey from the device automatically.
+- **Your device says there are no passkeys for this site**: you have not added one yet on this device, or you added it on another address. A passkey made on `localhost` does not work on the live site, and the other way round.
+- **"This browser does not support passkeys"**: use a recent Chrome, Edge, Safari or Firefox.
+- **The window closed or you pressed Cancel**: nothing was saved. Click the button again.
+- You can have up to 10 passkeys per account and remove any of them in **Profile & Settings**.
+
 ## Guided tour for recruiters and reviewers (about 15 minutes)
 
 You need nothing but a browser. Everything below happens on the live demo with test money.
