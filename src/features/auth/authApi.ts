@@ -50,6 +50,9 @@ export const authApi = {
   async verifyEmail(payload: VerifyEmailPayload) {
     return unwrap(await api.post("/auth/verify-email", payload));
   },
+  async resendVerification(payload: { email: string; password: string }): Promise<unknown> {
+    return unwrap(await api.post("/auth/verify-email/resend", payload));
+  },
   async requestPasswordReset(email: string): Promise<unknown> {
     return unwrap(await api.post("/auth/reset-password/request", { email }));
   },
