@@ -3,9 +3,9 @@ import { BarChart3, LockKeyhole, ShieldCheck, Zap } from "lucide-react";
 
 type Props = { title: string; subtitle: ReactNode; children: ReactNode; variant?: "login" | "register" | "verify" | "forgot" | "reset" };
 const copy = {
-  login: { heading: <>Manage Your Money<br/>Effortlessly</>, description: "A secure and modern banking platform for your personal and business needs.", items: ["Secure & Trusted", "Fast Transactions", "Real-time Insights"] },
-  register: { heading: <>Open Your<br/>Banking Account<br/>Today</>, description: "Create a secure account and access a complete range of banking and financial services in one platform.", items: ["Secure & Verified", "Fast & Easy Registration", "Manage Money Anytime"] },
-  verify: { heading: <>Verify Your<br/>Email Address</>, description: "Confirm your email to activate your banking account and access all features.", items: ["Secure verification", "Activate your account", "Protect your identity"] },
+  login: { heading: <>Explore a<br/>Banking Demo</>, description: "A portfolio project that shows how online banking works. Pretend money only.", items: ["Ready-made demo accounts", "Transfers and approvals", "Fraud checks"] },
+  register: { heading: <>Create a<br/>Demo Account</>, description: "Make a pretend account to try the project. Use made-up details only.", items: ["Made-up details only", "No real money", "Try every feature"] },
+  verify: { heading: <>Verify Your<br/>Email Address</>, description: "Confirm your email to activate your demo account.", items: ["Secure verification", "Activate your account", "Protect your identity"] },
   forgot: { heading: <>Forgot Your<br/>Password?</>, description: "No worries! Enter your registered email address and we'll send you a link to reset your password.", items: ["Secure Reset Link", "Quick & Easy Process", "Keep Your Account Safe"] },
   reset: { heading: <>Reset Your<br/>Password</>, description: "Create a new, strong password to keep your account secure.", items: ["Stronger Security", "Keep Your Data Safe", "Regain Account Access"] },
 };

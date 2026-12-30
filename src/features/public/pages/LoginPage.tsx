@@ -337,7 +337,7 @@ export function LoginPage() {
 
       <AuthShell
         title="Log In to Your Account"
-        subtitle="Access your banking account securely"
+        subtitle="Sign in with a demo account to look around"
         variant="login"
       >
         <div className="auth-server-note" role="note">
@@ -424,6 +424,7 @@ export function LoginPage() {
                 {show ? <EyeOff /> : <Eye />}
               </button>
             </div>
+            <span className="form-hint auth-demo-hint">Demo only: use a demo account above. Never type a password you use anywhere else.</span>
           </label>
 
           <div className="form-options">

@@ -15,7 +15,7 @@ export function PublicLayout() {
       <header className="public-header">
         <Link className="public-brand" to="/">
           <span className="public-brand-icon"><Landmark size={24} strokeWidth={2.6} /></span>
-          <span><strong>Banking Platform</strong><small>Secure • Smart • Reliable</small></span>
+          <span><strong>Banking Demo Project</strong><small>Portfolio project • Not a real bank</small></span>
         </Link>
         <nav id="public-navigation" className={`public-nav${menuOpen ? " is-open" : ""}`} aria-label="Main navigation">
           <Link onClick={closeMenu} className={isAbout ? "selected" : ""} to="/about">About</Link>
@@ -33,9 +33,9 @@ export function PublicLayout() {
       </header>
       <main className="public-main"><Outlet /></main>
       <footer className="public-footer">
-        <div className="footer-brand"><span className="public-brand-icon"><Landmark size={18} /></span><span><strong>Banking Platform</strong><small>A secure and modern digital banking solution.</small></span></div>
+        <div className="footer-brand"><span className="public-brand-icon"><Landmark size={18} /></span><span><strong>Banking Demo Project</strong><small>A secure and modern digital banking solution.</small></span></div>
         <div className="footer-links"><Link to="/about">About</Link><a href="/about#security">Security</a><Link to="/login">Login</Link></div>
-        <small className="copyright">© 2026 Banking Platform. All rights reserved. <span>Demo application — no real funds.</span></small>
+        <small className="copyright">© 2026 Banking Demo Project. A portfolio project. <span>Demo application — no real funds.</span></small>
       </footer>
     </div>
   );

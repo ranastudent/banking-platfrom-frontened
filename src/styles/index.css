@@ -1216,3 +1216,4 @@ input,select,textarea,.btn,.icon-button,.sec-item{
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 /* Mid-width screens: collapse the search box to an icon so it never covers the page title */
 @media(max-width:900px){.portal-search{width:38px;justify-content:center;padding:0}.portal-search input,.portal-search kbd{display:none}.portal-header-title{flex:1 1 auto;min-width:0}.portal-header-title strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}}
+.auth-demo-hint{display:block;margin-top:6px;font-size:11.5px;font-weight:500;line-height:1.45;color:var(--color-gold-text)}

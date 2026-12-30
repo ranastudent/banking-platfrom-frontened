@@ -74,7 +74,7 @@ export function PortalLayout({ role }: { role: PortalRole }) {
   return <div className={`portal-shell portal-${role.toLowerCase()}`}>
     {mobileOpen && <button className="sidebar-scrim" aria-label="Close navigation menu" onClick={()=>setMobileOpen(false)} />}
     <aside className={`portal-sidebar ${mobileOpen?"is-open":""}`} aria-label={`${roleLabels[role]} navigation`}>
-      <div className="portal-brand"><span className="portal-brand-mark"><Landmark size={21}/></span><span><strong>Banking Platform</strong><small>Secure • Smart • Reliable</small></span><button className="icon-button mobile-close" onClick={()=>setMobileOpen(false)} aria-label="Close menu"><X size={19}/></button></div>
+      <div className="portal-brand"><span className="portal-brand-mark"><Landmark size={21}/></span><span><strong>Banking Demo Project</strong><small>Portfolio project • Not a real bank</small></span><button className="icon-button mobile-close" onClick={()=>setMobileOpen(false)} aria-label="Close menu"><X size={19}/></button></div>
       <div className="sidebar-role-label">{roleLabels[role]} Portal</div>
       <nav className="portal-nav">
         {items.map(([label,path,Icon])=> <NavLink key={path} to={path} end={path.endsWith("dashboard") || path.endsWith("/fraud")} onClick={()=>setMobileOpen(false)} className={({isActive})=>`portal-nav-link${isActive?" active":""}`}><Icon size={17}/><span>{label}</span></NavLink>)}
