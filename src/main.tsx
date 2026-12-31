@@ -4,8 +4,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "./App";
 import "./styles/index.css";
 import { startLanguage } from "./i18n/language";
+import { registerServiceWorker } from "./features/pwa/registerServiceWorker";
 
 startLanguage();
+registerServiceWorker();
 
 const queryClient = new QueryClient({
   defaultOptions: {

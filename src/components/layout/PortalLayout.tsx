@@ -86,7 +86,7 @@ export function PortalLayout({ role }: { role: PortalRole }) {
     </aside>
     <main className="portal-main">
       <header className="portal-header">
-        <div className="portal-header-title"><button className="icon-button mobile-menu" onClick={()=>setMobileOpen(true)} aria-label="Open navigation menu"><Menu/></button><div><span className="header-kicker">{roleLabels[role]} workspace</span><strong>{location.pathname.split("/").filter(Boolean).at(-1)?.replaceAll("-"," ")?.replace(/^./, c=>c.toUpperCase()) ?? roleLabels[role]}</strong></div></div>
+        <div className="portal-header-title"><button className="icon-button mobile-menu" onClick={()=>setMobileOpen(true)} aria-label="Open navigation menu"><Menu/></button><div><span className="header-kicker">{roleLabels[role]} workspace</span><strong>{location.pathname.split("/").filter(part=>part && !/^[0-9a-f-]{20,}$/i.test(part)).at(-1)?.replaceAll("-"," ")?.replace(/^./, c=>c.toUpperCase()) ?? roleLabels[role]}</strong></div></div>
         <div className="portal-header-actions">
           <label className="portal-search"><Search size={16}/><input aria-label="Search this workspace" placeholder="Search accounts, transactions, or help…"/><kbd>Ctrl + K</kbd></label>
           <button className="icon-button" aria-label="Notifications" onClick={()=>navigate(role==="CUSTOMER"?"/customer/notifications":`${basePath(role)}/dashboard`)}><Bell size={18}/><i className="notification-dot"/></button>

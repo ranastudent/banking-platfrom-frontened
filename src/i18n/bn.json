@@ -2201,5 +2201,8 @@
  "Fraud model is not available right now. Everything else works.": "ফ্রড মডেল এখন পাওয়া যাচ্ছে না। বাকি সব কাজ করছে।",
  "A new code has been sent. Earlier codes no longer work.": "নতুন কোড পাঠানো হয়েছে। আগের কোড আর কাজ করবে না।",
  "The code works for 10 minutes. If you don’t see the email, check your Spam folder.": "কোডটি ১০ মিনিট কার্যকর। ইমেইল না পেলে Spam ফোল্ডার দেখুন।",
- "This is a demo with test money. Your account can be erased at any time, so don’t enter real personal information.": "এটি টেস্ট টাকার একটি ডেমো। আপনার অ্যাকাউন্ট যেকোনো সময় মুছে যেতে পারে, তাই আসল ব্যক্তিগত তথ্য দেবেন না।"
+ "This is a demo with test money. Your account can be erased at any time, so don’t enter real personal information.": "এটি টেস্ট টাকার একটি ডেমো। আপনার অ্যাকাউন্ট যেকোনো সময় মুছে যেতে পারে, তাই আসল ব্যক্তিগত তথ্য দেবেন না।",
+ "Use this demo like an app": "অ্যাপের মতো ব্যবহার করুন",
+ "Install app": "অ্যাপ ইনস্টল করুন",
+ "To install: tap Share, then Add to Home Screen": "ইনস্টল করতে: Share চাপুন, তারপর Add to Home Screen"
 }

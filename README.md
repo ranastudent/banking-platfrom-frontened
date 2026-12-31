@@ -200,3 +200,9 @@ The shared API client appends `/api/v1`. Do not add `/api/v1` to this variable. 
 - `BACKEND_INTEGRATION_GUIDE.md` — backend/frontend contract and environment setup.
 - `PHASE36-API-CONTRACT-MAP.md` — route mapping and previously audited contracts.
 - `DEPOSIT_FRONTEND_IMPLEMENTATION.md` — deposit flow implementation notes.
+
+## Install on a phone (PWA)
+
+The site can be installed like an app. On Android (Chrome), tap **Install app** on the sign-in page or use the browser menu. On iPhone (Safari), tap **Share**, then **Add to Home Screen**.
+
+The service worker (`public/sw.js`) caches only the built static files and an offline page. API answers and account data are never cached.

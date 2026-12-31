@@ -20,6 +20,11 @@ export function DemoBar() {
 
   useEffect(() => demoEmailStore.subscribe(setChosen), []);
 
+  // On a phone the open inbox covers the page, so it is folded away after sign-in.
+  useEffect(() => {
+    if (user && window.matchMedia("(max-width: 760px)").matches) setOpen(false);
+  }, [user?.email]);
+
   const reset = async () => {
     if (!window.confirm(t("Reset the demo? Every change made by visitors is removed and you are signed out."))) return;
     setResetting(true);

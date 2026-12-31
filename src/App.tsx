@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from "./app/providers/AuthProvider";
 import { Toaster } from "sonner";
 import { ServerGate } from "./features/server/ServerGate";
 import { DemoBar } from "./features/demo/DemoBar";
+import { InstallPrompt } from "./features/pwa/InstallPrompt";
 import { PublicLayout } from "./features/public/components/PublicLayout";
 import { AboutPage } from "./features/public/pages/AboutPage";
 import { LoginPage } from "./features/public/pages/LoginPage";
@@ -74,6 +75,7 @@ function App() {
       <ServerGate>
       <AuthProvider>
         <DemoBar />
+        <InstallPrompt />
         <BrowserRouter>
           <Routes>
             <Route element={<PublicLayout />}>

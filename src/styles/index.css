@@ -1227,3 +1227,10 @@ input,select,textarea,.btn,.icon-button,.sec-item{
 @media (prefers-reduced-motion: reduce) { .server-wait-spinner { animation: none; } }
 .model-status { position: fixed; left: 50%; bottom: 76px; z-index: 95; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); margin: 0; padding: 9px 16px; border: 1px solid currentColor; border-radius: 999px; font-size: 12px; font-weight: 600; text-align: center; background: var(--color-surface); color: var(--color-warning); box-shadow: var(--shadow-popover); }
 .model-status-ready { color: var(--color-primary); }
+
+/* Installable app (PWA) */
+.install-bar { position: fixed; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 99; display: flex; align-items: center; gap: 10px; max-width: min(420px, calc(100vw - 32px)); padding: 8px 10px 8px 14px; border: 1px solid var(--color-border-strong); border-radius: 14px; background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-popover); font-size: 13px; }
+.install-bar-action { flex: none; padding: 8px 14px; border: 0; border-radius: 999px; background: var(--color-primary); color: var(--color-on-primary); font-weight: 600; cursor: pointer; }
+.install-bar-close { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; color: inherit; cursor: pointer; }
+.demo-inbox { bottom: calc(16px + env(safe-area-inset-bottom)); }
+@media (max-width: 760px) { .install-bar { left: 12px; right: 12px; max-width: none; bottom: calc(68px + env(safe-area-inset-bottom)); } .install-bar span { flex: 1; } }
