@@ -7,7 +7,12 @@ adb shell 'echo "_ --disable-fre --no-default-browser-check --no-first-run" > /d
 adb shell am set-debug-app --persistent com.android.chrome
 adb logcat -c
 adb shell monkey -p com.reduanul.bankdemo -c android.intent.category.LAUNCHER 1 > smoke/launch.txt 2>&1
-sleep 100
+for i in $(seq 1 10); do
+  sleep 10
+  adb exec-out screencap -p > smoke/t$((i*10)).png
+  echo "t=$((i*10)) $(adb shell dumpsys activity activities | grep -m1 topResumedActivity)" >> smoke/timeline.txt
+done
+adb logcat -d | gzip > smoke/full.log.gz
 adb logcat -d -b crash > smoke/crash.txt
 adb logcat -d | grep -iE "bankdemo|androidbrowserhelper|AndroidRuntime|TWALauncher|OriginVerifier|digital_asset" > smoke/log.txt
 adb shell dumpsys activity activities | grep -E "ResumedActivity|bankdemo" > smoke/top.txt

@@ -1,6 +1,6 @@
 name: Android smoke test
 
-# Installs the published APK on an emulator, opens it and records what happened.
+# Installs the published APK on an emulator, opens it and records what happens over two minutes.
 on:
   push:
     branches: [main]
