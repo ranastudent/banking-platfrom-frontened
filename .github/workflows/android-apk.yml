@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # to hand the unsigned APK over on the apk-build branch
 
 jobs:
   apk:
@@ -15,8 +15,6 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -27,7 +25,12 @@ jobs:
       - name: Build the release APK (unsigned)
         working-directory: android
         run: gradle --no-daemon :app:assembleRelease
-      - uses: actions/upload-artifact@v4
-        with:
-          name: bank-demo-unsigned-apk
-          path: android/app/build/outputs/apk/release/*.apk
+      # The APK is signed outside GitHub, so the signing key never sits in this repository.
+      - name: Publish the unsigned APK to the apk-build branch
+        run: |
+          mkdir ../apk && cp android/app/build/outputs/apk/release/app-release-unsigned.apk ../apk/
+          cd ../apk && git init -q -b apk-build && git add . \
+            && git -c user.name=github-actions -c user.email=actions@github.com commit -qm "unsigned APK for ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" apk-build
+        env:
+          GH_TOKEN: ${{ github.token }}
