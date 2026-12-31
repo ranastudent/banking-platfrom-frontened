@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { Landmark, Moon, Sun, Menu, X } from "lucide-react";
 import { useTheme } from "../../../app/providers/ThemeProvider";
+import { AndroidDownload } from "../../pwa/AndroidDownload";
 import { LanguageToggle } from "../../../components/shared/LanguageToggle";
 
 export function PublicLayout() {
@@ -32,6 +33,7 @@ export function PublicLayout() {
         </button>
       </header>
       <main className="public-main"><Outlet /></main>
+      <AndroidDownload />
       <footer className="public-footer">
         <div className="footer-brand"><span className="public-brand-icon"><Landmark size={18} /></span><span><strong>Banking Demo Project</strong><small>A secure and modern digital banking solution.</small></span></div>
         <div className="footer-links"><Link to="/about">About</Link><a href="/about#security">Security</a><Link to="/login">Login</Link></div>

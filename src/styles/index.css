@@ -1234,3 +1234,5 @@ input,select,textarea,.btn,.icon-button,.sec-item{
 .install-bar-close { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; color: inherit; cursor: pointer; }
 .demo-inbox { bottom: calc(16px + env(safe-area-inset-bottom)); }
 @media (max-width: 760px) { .install-bar { left: 12px; right: 12px; max-width: none; bottom: calc(68px + env(safe-area-inset-bottom)); } .install-bar span { flex: 1; } }
+.apk-download { display: flex; justify-content: center; margin: 4px 0 14px; }
+.apk-download a { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border: 1px solid var(--color-primary); border-radius: 999px; background: var(--color-surface); color: var(--color-primary); font-weight: 600; text-decoration: none; }

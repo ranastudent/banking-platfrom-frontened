@@ -8,6 +8,8 @@ React 19 + TypeScript + Vite client for the Banking & Financial Management Platf
 
 **On a phone:** the same link can be installed as an app (PWA). See [Install on a phone](#install-on-a-phone-pwa).
 
+**Android app (APK):** [download bank-demo.apk](https://fintech-portfolio-demo.onrender.com/downloads/bank-demo.apk)
+
 The free host sleeps when idle, so the first visit can take about a minute to load.
 
 On the sign-in page, click a role under **Explore the demo**, or type an email and the password below.
@@ -208,3 +210,9 @@ The shared API client appends `/api/v1`. Do not add `/api/v1` to this variable. 
 The site can be installed like an app. On Android (Chrome), tap **Install app** on the sign-in page or use the browser menu. On iPhone (Safari), tap **Share**, then **Add to Home Screen**.
 
 The service worker (`public/sw.js`) caches only the built static files and an offline page. API answers and account data are never cached.
+
+## Android app (APK)
+
+The APK is a Trusted Web Activity: it shows the live site full screen using the phone's browser, so it has the same features and needs an internet connection. The source is in `android/`.
+
+`.github/workflows/android-apk.yml` builds it and puts the unsigned APK on the `apk-build` branch. It is then signed outside GitHub (`zipalign`, then `apksigner`) and saved as `public/downloads/bank-demo.apk`. The signing key is not in this repository. Its fingerprint is listed in `public/.well-known/assetlinks.json`.
