@@ -1,0 +1,121 @@
+WEBVTT
+
+1
+00:00:00.400 --> 00:00:03.804
+Welcome to the Banking Demo Project.
+
+2
+00:00:03.954 --> 00:00:11.802
+It is a full-stack, multi-currency online banking platform, built as a portfolio project.
+
+3
+00:00:11.952 --> 00:00:17.216
+Everything here uses pretend money, so you can explore freely.
+
+4
+00:00:19.898 --> 00:00:26.412
+To start, open the Login page. You do not need to create an account.
+
+5
+00:00:26.562 --> 00:00:31.000
+Under Explore the demo, pick a ready-made account.
+
+6
+00:00:31.150 --> 00:00:39.029
+There are six roles: customer, admin, super admin, risk analyst, support, and auditor.
+
+7
+00:00:39.179 --> 00:00:42.313
+Each role has its own workspace.
+
+8
+00:00:43.016 --> 00:00:46.855
+Let's sign in as Ayesha, a customer.
+
+9
+00:00:47.005 --> 00:00:55.313
+Her dashboard shows her balance in every currency, recent money in and out, and her latest transactions.
+
+10
+00:00:57.920 --> 00:01:05.388
+To send money, open Transfer money. Choose an account, the receiver, and the amount.
+
+11
+00:01:05.538 --> 00:01:10.352
+Before any money moves, the app sends a one-time code.
+
+12
+00:01:10.502 --> 00:01:18.256
+The code is tied to that exact amount and receiver, so a stolen code cannot be used for a different payment.
+
+13
+00:01:21.240 --> 00:01:28.313
+Customers can also deposit, withdraw, and exchange currencies at the current exchange rates.
+
+14
+00:01:28.463 --> 00:01:35.702
+Large or unusual transfers are held for a safety review, instead of going through straight away.
+
+15
+00:01:38.489 --> 00:01:43.118
+The Transactions page keeps a full history of every payment.
+
+16
+00:01:43.268 --> 00:01:49.936
+Each balance stays exact, even if the same transfer is sent twice at the same moment.
+
+17
+00:01:52.582 --> 00:01:57.536
+In Profile and Settings, a customer can add a passkey,
+
+18
+00:01:57.686 --> 00:02:03.235
+and then sign in with a fingerprint or face, instead of a password.
+
+19
+00:02:04.735 --> 00:02:07.744
+Now let's sign in as an admin.
+
+20
+00:02:07.894 --> 00:02:11.733
+Staff accounts always need a one-time code.
+
+21
+00:02:11.883 --> 00:02:20.921
+In this demo, emails are not really sent. They appear in the demo inbox, so you can copy the code.
+
+22
+00:02:21.636 --> 00:02:28.109
+The admin workspace manages users, accounts, currencies, and exchange rates.
+
+23
+00:02:28.259 --> 00:02:36.142
+Big transfers need two people: one staff member makes the request, and a different one must approve it.
+
+24
+00:02:38.876 --> 00:02:45.274
+The fraud section shows alerts, cases, and a machine learning fraud model.
+
+25
+00:02:45.424 --> 00:02:54.737
+The model runs in shadow mode. It scores every transfer next to the rule engine, but it never blocks money on its own.
+
+26
+00:02:57.513 --> 00:03:01.577
+Every important action is written to the audit log.
+
+27
+00:03:01.727 --> 00:03:06.880
+Auditors can read these records, but they cannot change anything.
+
+28
+00:03:09.794 --> 00:03:22.672
+This demo shows how a bank can keep money safe: exact balances, one-time codes, passkeys, approvals, fraud checks, and a full audit trail.
+
+29
+00:03:22.822 --> 00:03:26.531
+Open the Login page and try it yourself.
+
+30
+00:03:26.681 --> 00:03:32.239
+Remember, this is a portfolio project, not a real bank.

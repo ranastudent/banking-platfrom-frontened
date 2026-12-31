@@ -13,8 +13,17 @@ const features = [
 export function AboutPage() {
   return <div className="about-page">
     <section className="about-hero">
-      <div className="hero-text"><span className="section-pill">Portfolio project · Not a real bank</span><h1>A full-stack <em>banking demo</em></h1><p>Built to show how online banking works. Everything here is pretend: no real money, no real accounts, no real customers. Try it with the ready-made demo accounts; there is no need to enter any real personal details.</p><div className="hero-actions"><Link className="primary-action" to="/login">Try the demo <ArrowRight size={16}/></Link><a className="secondary-action" href="#features">Explore Features</a></div></div>
+      <div className="hero-text"><span className="section-pill">Portfolio project · Not a real bank</span><h1>A full-stack <em>banking demo</em></h1><p>Built to show how online banking works. Everything here is pretend: no real money, no real accounts, no real customers. Try it with the ready-made demo accounts; there is no need to enter any real personal details.</p><div className="hero-actions"><Link className="primary-action" to="/login">Try the demo <ArrowRight size={16}/></Link><a className="secondary-action" href="#guide">Watch the guide</a></div></div>
       <div className="hero-visual" aria-hidden="true"><div className="hero-glow"></div><div className="hero-bank"><LandmarkIllustration/><strong>BANK</strong></div><div className="hero-shield"><ShieldCheck size={46}/></div><div className="hero-gold"><span/><span/><span/></div></div>
+    </section>
+    <section id="guide" className="usage-guide">
+      <div className="section-heading"><h2>Application Usage Guideline</h2><span/></div>
+      <p>A short tour (about 3.5 minutes) with voice-over: the six roles, the main features, how to use them, and how the app keeps money safe.</p>
+      <video controls preload="none" playsInline poster="/videos/usage-guide-poster.jpg" aria-label="Application usage guideline video">
+        <source src="/videos/usage-guide.mp4" type="video/mp4"/>
+        <track kind="captions" src="/videos/usage-guide.en.vtt" srcLang="en" label="English" default/>
+        Your browser cannot play this video. <a href="/videos/usage-guide.mp4">Download it</a> instead.
+      </video>
     </section>
     <section className="about-intro">
       <div className="building-photo"><div className="building-sky"></div><div className="building"><div className="building-sign"><LandmarkIllustration/> Demo Project</div><div className="building-windows"></div></div><div className="building-green"></div></div>
