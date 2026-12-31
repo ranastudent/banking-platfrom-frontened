@@ -18,11 +18,10 @@ export function AboutPage() {
     </section>
     <section id="guide" className="usage-guide">
       <div className="section-heading"><h2>Application Usage Guideline</h2><span/></div>
-      <p>A short tour (about 3.5 minutes) with voice-over: the six roles, the main features, how to use them, and how the app keeps money safe.</p>
-      <video controls preload="none" playsInline poster="/videos/usage-guide-poster.jpg" aria-label="Application usage guideline video">
-        <source src="/videos/usage-guide.mp4" type="video/mp4"/>
-        <track kind="captions" src="/videos/usage-guide.en.vtt" srcLang="en" label="English" default/>
-        Your browser cannot play this video. <a href="/videos/usage-guide.mp4">Download it</a> instead.
+      <p>A walkthrough (about 7 minutes) with voice-over and subtitles: the six roles, the main features, how to use them, and how the app keeps money safe.</p>
+      <video controls preload="none" playsInline poster="/videos/banking-platform-demo-poster.jpg" aria-label="Application usage guideline video">
+        <source src="/videos/banking-platform-demo.mp4" type="video/mp4"/>
+        Your browser cannot play this video. <a href="/videos/banking-platform-demo.mp4">Download it</a> instead.
       </video>
     </section>
     <section className="about-intro">
