@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.reduanul.bankdemo",
+      "sha256_cert_fingerprints": ["B3:6B:07:C5:6D:26:DD:FE:22:31:17:7E:C7:A2:8B:83:D5:2A:8B:82:5C:37:DB:8E:1A:3B:1A:2E:9E:6F:DB:65"]
+    }
+  }
+]
