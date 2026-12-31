@@ -30,6 +30,11 @@
                 <data android:scheme="https" android:host="fintech-portfolio-demo.onrender.com" />
             </intent-filter>
         </activity>
+        <!-- The library switches this on at launch (the "site settings" shortcut); without it the app crashes. -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity">
+            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="https://fintech-portfolio-demo.onrender.com/" />
+        </activity>
+        <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="com.reduanul.bankdemo.fileprovider"
