@@ -6,6 +6,8 @@ React 19 + TypeScript + Vite client for the Banking & Financial Management Platf
 
 **Live demo:** https://fintech-portfolio-demo.onrender.com
 
+**On a phone:** the same link can be installed as an app (PWA). See [Install on a phone](#install-on-a-phone-pwa).
+
 The free host sleeps when idle, so the first visit can take about a minute to load.
 
 On the sign-in page, click a role under **Explore the demo**, or type an email and the password below.
