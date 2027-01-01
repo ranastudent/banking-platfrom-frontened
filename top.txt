@@ -1,0 +1,9 @@
+  * Task{66d3d01 #8 type=standard A=10192:com.reduanul.bankdemo U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+    topResumedActivity=ActivityRecord{ed2cc43 u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity t8}
+      rootOfTask=true task=Task{66d3d01 #8 type=standard A=10192:com.reduanul.bankdemo}
+  ResumedActivity: ActivityRecord{ed2cc43 u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity t8}
+  topDisplayFocusedRootTask=Task{66d3d01 #8 type=standard A=10192:com.reduanul.bankdemo}
+      mPreferredTopFocusableRootTask=Task{66d3d01 #8 type=standard A=10192:com.reduanul.bankdemo}
+      mLastFocusedRootTask=Task{66d3d01 #8 type=standard A=10192:com.reduanul.bankdemo}
+      * Task{66d3d01 #8 type=standard A=10192:com.reduanul.bankdemo U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+        (fullscreen) Task{66d3d01 #8 type=standard A=10192:com.reduanul.bankdemo}

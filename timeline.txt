@@ -1,0 +1,10 @@
+t=10     topResumedActivity=ActivityRecord{ed2cc43 u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity t8}
+t=20     topResumedActivity=ActivityRecord{ed2cc43 u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity t8}
+t=30     topResumedActivity=ActivityRecord{ed2cc43 u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity t8}
+t=40     topResumedActivity=ActivityRecord{ed2cc43 u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity t8}
+t=50     topResumedActivity=ActivityRecord{ed2cc43 u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity t8}
+t=60     topResumedActivity=ActivityRecord{ed2cc43 u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity t8}
+t=70     topResumedActivity=ActivityRecord{ed2cc43 u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity t8}
+t=80     topResumedActivity=ActivityRecord{ed2cc43 u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity t8}
+t=90     topResumedActivity=ActivityRecord{ed2cc43 u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity t8}
+t=100     topResumedActivity=ActivityRecord{ed2cc43 u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity t8}

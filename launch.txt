@@ -1,0 +1,30 @@
+  bash arg: -p
+  bash arg: com.reduanul.bankdemo
+  bash arg: -c
+  bash arg: android.intent.category.LAUNCHER
+  bash arg: 1
+args: [-p, com.reduanul.bankdemo, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "com.reduanul.bankdemo"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="com.reduanul.bankdemo"
+data="android.intent.category.LAUNCHER"
+Events injected: 1
+## Network stats: elapsed time=93ms (0ms mobile, 0ms wifi, 93ms not connected)
+  bash arg: -p
+  bash arg: com.reduanul.bankdemo
+  bash arg: -c
+  bash arg: android.intent.category.LAUNCHER
+  bash arg: 1
+args: [-p, com.reduanul.bankdemo, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "com.reduanul.bankdemo"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="com.reduanul.bankdemo"
+data="android.intent.category.LAUNCHER"
+Events injected: 1
+## Network stats: elapsed time=7ms (0ms mobile, 0ms wifi, 7ms not connected)
